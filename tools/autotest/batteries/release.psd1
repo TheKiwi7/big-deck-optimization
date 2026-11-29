@@ -43,19 +43,17 @@
             @{ Name = 'solo-pace'; Par = 'pace-vanilla,pace-off,pace-on,pace-instant,effects-check,release-checks'; Args = @('-TimeoutSec', '1800') }
             @{ Script = 'vanillacheck.ps1'; Args = @('-GameDir', '{copy}', '-Jobs', '{jobs}') }
             @{ Name = 'parsweep-all'; Once = $true; Script = 'parsweep-all.ps1'; Args = @('-GameDir', '{copies}', '-Jobs', '{jobs}', '-UseBaselines') }
-        ) }
-        # The 8,400-card ones (RELEASE.md, "Deck size"): once per release, on one version (the public one: turns-off measured there,
-        # ~25 min the first time, then from the baselines), a few paths only run at large sizes. A small pool (-Jobs 3): four 8,400-card
-        # sessions are memory-heavy. turns-off with hookskip-on (compare-with), pile-cards-off with -on and -verify, the hover tips at 8k.
-        @{ Name = 'big-ab'; Mode = 'Parallel'; Copies = @('pub'); Steps = @(
-            # -AloneNames: turns-off and pile-cards-off, the 8,400-card vanilla sides, are made first, one at a time, when their baseline
-            # is missing (every battery with -Fresh, or the first after a change of the game, the mods or those scenarios): beside
-            # the other sessions pile-cards-off ran 2,417 s and hit its 2,400 s timeout (now 5,400 s). The step's own timeout covers
-            # both made alone one after the other, then the rest (the baselines make later batteries read them: ~7 min here).
-            @{ Name = 'ab-8k'; Script = 'par.ps1'; TimeoutSec = 14400; Args = @('-Names', 'turns-off,hookskip-on,pile-cards-off,pile-cards-on,pile-cards-verify,hover-tips-8k', '-GameDir', '{copy}', '-Jobs', '3', '-UseBaselines', '-AloneNames', 'turns-off,pile-cards-off', '-TimeoutSec', '3000') }
-        ) }
-        # Both copies at once: the pace-independent steps (each takes its own kept slot of 80-89; mutations' sessions use the pool).
-        @{ Name = 'both-at-once'; Mode = 'Parallel'; Steps = @(
+            # The 8,400-card ones (RELEASE.md, "Deck size"): once per release, on one version (the public one), a few paths only run at
+            # large sizes: turns-off with hookskip-on (compare-with), pile-cards-off with -on and -verify, the hover tips at 8k. In the
+            # pool from the start, beside the rest (2026-11-29): pile-cards-off, the longest session of the battery (~45 min), takes the
+            # first slot (longest first), turns-off (~23 min) the next. They used to be made alone after this block (-AloneNames, one
+            # at a time: ~70 min with one game on the PC, every -Fresh battery), because beside other sessions pile-cards-off once hit
+            # a 2,400 s timeout; its timeout is 5,400 s now (its scenario's line, par.ps1 -ScenarioTimeouts), and on 2026-11-28 it ran
+            # 2,675 s beside a full pool, as long as alone. An 8,400-card session takes ~1.6 GB (measured 2026-11-29): -Jobs 3 caps
+            # this series, the memory guard holds every start.
+            @{ Name = 'ab-8k'; Copies = @('pub'); Script = 'par.ps1'; TimeoutSec = 7200; Args = @('-Names', 'turns-off,hookskip-on,pile-cards-off,pile-cards-on,pile-cards-verify,hover-tips-8k', '-GameDir', '{copy}', '-Jobs', '3', '-UseBaselines', '-TimeoutSec', '3000') }
+            # The pace-independent steps, beside the solo steps (RELEASE.md, "How a battery runs"): each takes its own kept slot of
+            # 80-89, mutations' sessions use the pool. Their own block before 2026-11-29 (13 min, mutations the longest).
             @{ Script = 'settings.ps1'; Args = @('-GameDir', '{copy}') }
             @{ Script = 'baselib-optional.ps1'; Args = @('-GameDir', '{copy}') }
             @{ Script = 'limitless-switches.ps1'; Args = @('-GameDir', '{copy}') }
@@ -92,8 +90,10 @@
             @{ Name = 'memory-on'; Script = 'run.ps1'; Args = @('-Name', 'memory-on', '-GameDir', '{copy}', '-TimeoutSec', '1500') }
             @{ Name = 'menu-languages'; Script = 'run.ps1'; Args = @('-Name', 'menu-languages', '-GameDir', '{copy}', '-TimeoutSec', '1500') }
         ) }
-        # Extra Workshop mods most players combine: same scenarios with the mods enabled.
-        @{ Name = 'extra-mods'; Mode = 'Exclusive'; Steps = @(
+        # Extra Workshop mods most players combine: same scenarios with the mods enabled. Both: step by step, the two copies at once
+        # (2026-11-29; Exclusive, copy by copy, before): BDTEST_EXTRA_MODS fills the copy's mods_STEAMTEST, which every series on that
+        # copy shares (Add-TestMods refuses another set while one is held), so two steps never overlap on one copy; each copy has its own.
+        @{ Name = 'extra-mods'; Mode = 'Both'; Steps = @(
             # Not duplicates of solo-ab / solo-pace / solo-new although the scenario names repeat: BDTEST_EXTRA_MODS puts other mods in
             # the game (what is patched, the baseline key), and effects-check here checks the effects next to them. Checked 2026-11-22:
             # no other scenario of this battery runs twice with the same mods and settings (names and script bodies compared).

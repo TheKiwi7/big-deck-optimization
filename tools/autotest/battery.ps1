@@ -22,10 +22,11 @@
 #         STS2_GAME_DIR is the copy's folder for every step. Once = $true (Parallel and Both blocks): the step runs once for the
 #         whole block, not once per copy (parsweep-all.ps1 -GameDir {copies}: the sweeps of both copies in one pool beside the solo
 #         par lists), reported as copy "all". Closing = '<regex>': the step's closing line, for a script $ClosingLines doesn't know.
+#         Copies = @('pub'): the step runs on those of the block's copies only (a public-only step beside the block's other steps).
 # Checks before the start (-SkipChecks leaves them out): each copy holds the DLLs of the build folder (hash), no game of a copy is
 # running, no test slot is locked by another series. A failed check ends with "BATTERY ABORT <why>" and exit code 2.
 # Output (stdout and the -Log file, default results\battery\<name>.log; the steps' full output next to it, one file per step):
-#   STEP <name> <copy> exit N problems K        one per finished step
+#   STEP <name> <copy> exit N problems K in M min        one per finished step (M: its wall time, from its start)
 #   FAIL <name> <copy> exit N problems K | <first line of triage.py>      only for a failed step
 # A step passes on exit code 0, no problem counted and its runner's closing line ($ClosingLines: the summary each runner prints as
 # the last line of its work, which a runner cut short by an error never reaches; K is read from it when it counts problems). A
@@ -93,6 +94,29 @@ function Test-Battery {
         }
     }
     if ($busy.Count) { $problems += "test slots in use by another series: $($busy -join ', ')" }
+    # The Workshop folder the steps read their mods from (Env BDTEST_WORKSHOP, else common.ps1's) holds the verified versions of the
+    # watched mods (tools/versions.json): on 2026-11-29 a release battery started on a SteamCMD folder still holding Limitless 1.2.1
+    # while 1.2.2 was the one verified, and would have proved the release against the old mod.
+    $wsDir = "$(@(Get-Pairs $bat.Env | Where-Object { $_.Name -eq 'BDTEST_WORKSHOP' } | ForEach-Object { $_.Value })[0])"
+    if (-not $wsDir) { $wsDir = $Workshop }
+    $verified = Get-Content (Join-Path $repo "tools\versions.json") -Raw | ConvertFrom-Json
+    $watched = @("BaseLib", "Limitless", "BetterSpire2", "SpeedX")
+    # One pass over the items' manifests (an item's top two levels: the study's ~500 mods are in the same folder).
+    $versions = @{}
+    foreach ($json in @(Get-ChildItem $wsDir -Filter *.json -File -Recurse -Depth 2 -ErrorAction SilentlyContinue)) {
+        $text = try { [IO.File]::ReadAllText($json.FullName) } catch { "" }
+        if ($text -notmatch '"id"\s*:\s*"([^"]+)"') { continue }
+        $id = $Matches[1]
+        if ($watched -cnotcontains $id -or $text -notmatch '"version"\s*:\s*"([^"]+)"') { continue }
+        if (-not $versions.ContainsKey($id)) { $versions[$id] = @() }
+        $versions[$id] += $Matches[1]
+    }
+    foreach ($id in $watched) {
+        $want = "$($verified.$id)"
+        # A mod not there at all is Add-TestMods' to refuse (only when a step needs it: SpeedX is an extra mod).
+        if (-not $want -or -not $versions.ContainsKey($id)) { continue }
+        if (@($versions[$id] | Where-Object { $_ -eq $want }).Count -eq 0) { $problems += "Workshop folder ${wsDir}: $id $(@($versions[$id] | Select-Object -Unique) -join ', '), tools/versions.json verified $want (update the folder, or verify that version)" }
+    }
     $problems
 }
 
@@ -113,7 +137,7 @@ function Invoke-Precheck($plan) {
     foreach ($c in $copies) {
         $names = @(@(foreach ($b in $plan) {
             if (@($b.Copies | Where-Object { $_.Name -eq $c.Name }).Count -eq 0) { continue }
-            foreach ($step in $b.Steps) { Get-StepScenarioNames (Expand-Step $step $c $b.Copies) }
+            foreach ($step in $b.Steps) { if (-not $step.Copies -or @($step.Copies) -contains $c.Name) { Get-StepScenarioNames (Expand-Step $step $c $b.Copies) } }
         }) | Select-Object -Unique)
         if (-not $names.Count) { continue }
         try {
@@ -293,7 +317,7 @@ function Complete-Step($s, [bool]$timedOut, [int]$othersRunning = 0) {
     else { $k = @($lines | Where-Object { $_ -cmatch "^\s*PROBLEM|\bPROBLEMS\b|^problem" }).Count }
     if ($timedOut) { $exit = 124 }
     $script:stepCount++
-    Say "STEP $($s.Label) $($s.Copy.Name) exit $exit problems $k$(if (-not $closingLine) { ' no-closing-line' })"
+    Say ("STEP $($s.Label) $($s.Copy.Name) exit $exit problems $k in {0:F0} min$(if (-not $closingLine) { ' no-closing-line' })" -f ((Get-Date) - $s.Started).TotalMinutes)
     if ($exit -ne 0 -or $k -gt 0 -or -not $closingLine) {
         $script:failed++
         $dirs = @(@(if ($s.Copy.Versions) { $s.Copy.Versions } else { $s.Copy.Version }) | ForEach-Object { Join-Path $Results $_ })
@@ -335,8 +359,13 @@ function Wait-Steps($running) {
     }
 }
 
-# The copies a step runs on: one pseudo copy "all" (the first copy's folder and version, every folder in Dirs) for a Once step.
+# The copies a step runs on: one pseudo copy "all" (the first copy's folder and version, every folder in Dirs) for a Once step;
+# a step's own Copies keep those of the block's copies only.
 function Get-Instances($step, $bc) {
+    if ($step.Copies) {
+        $bc = @($bc | Where-Object { @($step.Copies) -contains $_.Name })
+        if (-not $bc.Count) { throw "A step's Copies ($(@($step.Copies) -join ', ')) names none of its block's copies" }
+    }
     if ($step.Once) { return @([pscustomobject]@{ Name = "all"; Dir = $bc[0].Dir; Version = $bc[0].Version; Dirs = @($bc | ForEach-Object { $_.Dir }); Versions = @($bc | ForEach-Object { $_.Version }) }) }
     $bc
 }

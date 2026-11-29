@@ -218,16 +218,27 @@ function Get-MissingTestMods([string]$log, [string]$gameDir) {
     }
 }
 
-# The Workshop folders of the mods a test session loads besides this one (Get-TestModIds).
+# The Workshop folders of the mods a test session loads besides this one (Get-TestModIds). Kept per process for the same Workshop
+# folder (its item list: its own write time), the same wanted ids: Sync-Slot asks at every session's launch (Copy-DisplaySettings),
+# and the scan read every .json of every item (the study's ~500 mods in the battery's folder: 774 files, 226 MB of translations),
+# 4 s of the runner's CPU and ~560 MB allocated per launch, measured 2026-11-29: series blocked meanwhile, and the runners' memory
+# kept the memory guard from filling the pool.
+if (-not (Test-Path variable:global:BdTestModItems)) { $global:BdTestModItems = $null }
 function Get-TestModItems {
     $wanted = @(Get-TestModIds)
-    foreach ($item in Get-ChildItem $Workshop -Directory | Sort-Object Name) {
+    $key = "$Workshop|$((Get-Item $Workshop -ErrorAction SilentlyContinue).LastWriteTimeUtc.Ticks)|$($wanted -join ',')"
+    if ($global:BdTestModItems -and $global:BdTestModItems.Key -eq $key) { return $global:BdTestModItems.Items }
+    $items = @(foreach ($item in Get-ChildItem $Workshop -Directory | Sort-Object Name) {
         if (@(Get-WorkshopModIds $item | Where-Object { $wanted -contains $_ }).Count -gt 0) { $item }
-    }
+    })
+    $global:BdTestModItems = [pscustomobject]@{ Key = $key; Items = $items }
+    $items
 }
 
+# The mod ids an item's manifests declare. Manifests only: a mod's other .json files (translations, data: up to MBs) are left out by
+# size, a manifest being a few hundred bytes.
 function Get-WorkshopModIds($item) {
-    Get-ChildItem $item.FullName -Recurse -Filter *.json | ForEach-Object { try { (Get-Content $_.FullName -Raw | ConvertFrom-Json).id } catch { } } | Where-Object { $_ }
+    Get-ChildItem $item.FullName -Recurse -Filter *.json -File | Where-Object { $_.Length -le 64KB } | ForEach-Object { try { (Get-Content $_.FullName -Raw | ConvertFrom-Json).id } catch { } } | Where-Object { $_ }
 }
 
 # The mods a test session loads besides this one. Not the account's list alone: a player who turns their mods off to play vanilla
