@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.2
+
+- Works with Limitless 1.2.2 (released 2026-11-28). With it, the speed-ups for stacked enchantments (skipping the cards that don't react to an effect, and skipping needless recalculations) would otherwise have turned themselves off. Limitless 1.2.2 changes the campfire's Clone option with stacked enchantments, and this mod leaves that part to the normal game.
+
 ## v1.3.1
 
 - Supports the game's new beta, v0.114: every speed-up works there as on the public version (v0.111).

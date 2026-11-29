@@ -42,7 +42,7 @@ public static class LimitlessHookSkip
 {
     public const string Name = "LimitlessHookSkip";
 
-    /// <summary>Limitless 1.1.7 to 1.2.1 code (same): each forwarding hook (state machine, or the method for the sync one) and the only code adding inner enchantments.</summary>
+    /// <summary>Limitless 1.1.7 to 1.2.2 code (same): each forwarding hook (state machine, or the method for the sync one) and the only code adding inner enchantments.</summary>
     private static readonly (string Method, string Fingerprint, bool Async)[] Forwarders =
     {
         ("AfterCardPlayed", "02C27949CA8A21E5", true),
@@ -559,9 +559,10 @@ public static class LimitlessHookSkip
     }
 
     /// <summary>
-    /// Limitless 1.2.1's code that takes a MultiEnchantment's inner card list from <c>EnchantmentsOnCards</c> and may
+    /// Limitless 1.2.1's and 1.2.2's code that takes a MultiEnchantment's inner card list from <c>EnchantmentsOnCards</c> and may
     /// change it (a mutating call on such a list, or the list passed on), with its fingerprint: AddEnchantment adds to it,
-    /// the others only hand it to SetSerializableCards. Any other such code (a Limitless update, another mod) could add an
+    /// the others only hand it to SetSerializableCards (1.2.2 adds TryModifyRestSiteOptions, RecalculateValues' shape: each
+    /// inner enchantment's TryModifyRestSiteOptions, then the list to SetSerializableCards). Any other such code (a Limitless update, another mod) could add an
     /// inner enchantment no note sees, which no fingerprint above would show: this patch and the recalculation passes'
     /// skip (<see cref="LimitlessRecalcSkip"/>) then stay off. Names as <c>Type+Nested::Method</c>, compiler numbers as #.
     /// </summary>
@@ -576,6 +577,7 @@ public static class LimitlessHookSkip
         ["Limitless.LimitlessCode.UncappedEnchantments.MultiEnchantment::EnchantDamageMultiplicative"] = "1E0643BC0C1BA286",
         ["Limitless.LimitlessCode.UncappedEnchantments.MultiEnchantment::EnchantPlayCount"] = "C57A6A9A40AA81B6",
         ["Limitless.LimitlessCode.UncappedEnchantments.MultiEnchantment::ModifyShuffleOrder"] = "5D6BF67BCC576562",
+        ["Limitless.LimitlessCode.UncappedEnchantments.MultiEnchantment::TryModifyRestSiteOptions"] = "4703E025221D3DAE",
         ["Limitless.LimitlessCode.UncappedEnchantments.EnchantmentPatches.GoopyPatches::AddAmountToGoopyFromMulti"] = "2A4D2677E41300D6",
         ["Limitless.LimitlessCode.UncappedEnchantments.MultiEnchantment+<AfterAutoPrePlayPhaseEntered>d__#::MoveNext"] = "96D8F5AB94F692A8",
         ["Limitless.LimitlessCode.UncappedEnchantments.MultiEnchantment+<AfterCardDrawn>d__#::MoveNext"] = "2FAB2A820853A212",

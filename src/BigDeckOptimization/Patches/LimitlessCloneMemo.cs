@@ -11,7 +11,7 @@ using MegaCrit.Sts2.Core.Saves.Runs;
 namespace BigDeckOptimization.Patches;
 
 /// <summary>
-/// Limitless's (1.1.7 to 1.2.1, same code) <c>MultiEnchantment.DeepCloneFields</c> rebuilds every saved inner card when a card is cloned:
+/// Limitless's (1.1.7 to 1.2.2, same code) <c>MultiEnchantment.DeepCloneFields</c> rebuilds every saved inner card when a card is cloned:
 /// <c>CardModel.FromSerializable(c).MutableClone().ToSerializable()</c>, for every card of the deck at each combat start
 /// (~210 ms with 2 x 10,000 cards). That result depends only on the saved card's content, never changed once made (no code of the
 /// game, Limitless or BaseLib writes to a <c>SerializableCard</c> after making it), and on BaseLib's registered saves
@@ -36,7 +36,7 @@ public static class LimitlessCloneMemo
     public static long Reused { get; private set; }
     public static long Verified { get; private set; }
 
-    /// <summary>Limitless 1.1.7 to 1.2.1 (same code): the method and the lambda it maps each saved inner card with.</summary>
+    /// <summary>Limitless 1.1.7 to 1.2.2 (same code): the method and the lambda it maps each saved inner card with.</summary>
     private const string DeepCloneFieldsFingerprint = "B0598AD4D39BD71C";
     private const string LambdaFingerprint = "70B31715ABF34F7B";
 
@@ -314,7 +314,7 @@ public static class LimitlessCloneMemo
     /// <c>CurrentUpgradeLevel</c> is above 0 (FromSerializable's upgrade loop; set_CurrentUpgradeLevel's cap). <see cref="SecondEnchant"/>:
     /// an enchanted card that isn't exactly Limitless's storage card (its pinned set_Enchantment prefix then calls CardCmd.Enchant):
     /// no chain entry holds it, it isn't judged (owner's decision on B-1, 2026-11-20): such a content is never kept nor dropped, with
-    /// no back-off recorded (inner cards are always the storage card: Limitless 1.1.7 to 1.2.1, LimitlessHookSkip's inner list writers
+    /// no back-off recorded (inner cards are always the storage card: Limitless 1.1.7 to 1.2.2, LimitlessHookSkip's inner list writers
     /// guarded). <see cref="None"/>: reached only inside an override's closure (<see cref="OverrideClosure"/>), listed for its allowed
     /// patches and gates.
     /// </summary>

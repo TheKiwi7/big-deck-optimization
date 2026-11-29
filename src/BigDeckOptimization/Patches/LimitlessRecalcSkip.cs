@@ -43,7 +43,7 @@ public static class LimitlessRecalcSkip
 {
     public const string Name = "LimitlessRecalcSkip";
 
-    /// <summary>Limitless 1.1.7 to 1.2.1 <c>MultiEnchantment.RecalculateValues</c>: the inner recalculations, then SetSerializableCards.</summary>
+    /// <summary>Limitless 1.1.7 to 1.2.2 <c>MultiEnchantment.RecalculateValues</c>: the inner recalculations, then SetSerializableCards.</summary>
     private const string RecalculateValuesFingerprint = "1180845F3EE40FDB";
     /// <summary>Its <c>EnchantmentsOnCards</c> getter: the field once built (read directly here, never built).</summary>
     private const string EnchantmentsOnCardsFingerprint = "0AA01E688AC72C3C";
@@ -68,7 +68,7 @@ public static class LimitlessRecalcSkip
     /// <summary>v0.107.1 to v0.113.1: every card of every combat pile, its enchantment's RecalculateValues.</summary>
     private const string RecalculateCardValuesFingerprint = "5F467DE7E5B99951";
     private const string AllCardsFingerprint = "7893F6315D894A5A";
-    /// <summary>Limitless 1.1.7 to 1.2.1: resets the inner list of a clone (read back from its saved list).</summary>
+    /// <summary>Limitless 1.1.7 to 1.2.2: resets the inner list of a clone (read back from its saved list).</summary>
     private const string DeepCloneFieldsFingerprint = "B0598AD4D39BD71C";
 
     /// <summary>

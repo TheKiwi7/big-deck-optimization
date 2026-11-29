@@ -2,13 +2,13 @@
   "game": "v0.111.1",
   "game_assembly_hash": 28247836,
   "BaseLib": "v3.4.8",
-  "Limitless": "v1.2.1",
+  "Limitless": "v1.2.2",
   "BetterSpire2": "v1.83.14",
   "SpeedX": "0.11.12",
   "game_buildid": "26655341",
   "beta_buildid": "26909018",
   "BaseLib_updated": "1794487315",
-  "Limitless_updated": "1794546498",
+  "Limitless_updated": "1795900743",
   "BetterSpire2_updated": "1794676515",
   "SpeedX_updated": "1790050991",
   "betas": {
@@ -19,5 +19,5 @@
     "v0.113.0": 2138858832,
     "v0.113.1": 358281912
   },
-  "verified": "2026-11-26"
+  "verified": "2026-11-29"
 }
