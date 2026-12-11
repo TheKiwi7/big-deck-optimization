@@ -45,8 +45,8 @@ $out = Get-VersionDir $GameDir
 $exe = Join-Path $GameDir "SlayTheSpire2.exe"
 if ($Plain) {
     Remove-TestMods $GameDir
-    # A mods_STEAMTEST that isn't this tooling's, or that another series on this copy uses, would still load: not "only this mod".
-    if (Test-Path (Join-Path $GameDir "mods_STEAMTEST")) { throw "$(Join-Path $GameDir 'mods_STEAMTEST') exists (another series on this copy uses it, or it isn't this tooling's): -Plain would load its mods." }
+    # A test mods folder that isn't this tooling's, or that another series on this copy uses, would still load: not "only this mod".
+    if (Test-Path (Get-TestModsDir $GameDir)) { throw "$(Get-TestModsDir $GameDir) exists (another series on this copy uses it, or it isn't this tooling's): -Plain would load its mods." }
 }
 else { Add-TestMods $GameDir }
 $folder = Join-Path $out "coop-scripts"
@@ -246,7 +246,7 @@ foreach ($entry in $done) {
         # Select-String throws on a missing file whatever -ErrorAction says: a peer without its log is judge.py's "no log" above.
         if (-not (Test-Path $log)) { continue }
         Select-String -Path $log -CaseSensitive -Pattern "State divergence" -ErrorAction SilentlyContinue | Select-Object -First 1 | ForEach-Object { $problems += "$role`: state divergence" }
-        # The Workshop mods its game must have found (none with -Plain): a mods_STEAMTEST emptied by another series would go unseen.
+        # The Workshop mods its game must have found (none with -Plain): a test mods folder emptied by another series would go unseen.
         if (-not $Plain) { Get-MissingTestMods $log $GameDir | Select-Object -First 2 | ForEach-Object { $problems += "$role`: $_" } }
         # Launched as its group says: a vanilla twin's peers both vanilla (BDVANILLA), no other peer (a mod-on side launched vanilla
         # would compare the game with itself).

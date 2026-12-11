@@ -206,7 +206,7 @@ try {
         }
     }
     else { Write-Output "NO SESSION LOG: $log is missing or isn't this session's" }
-    # On a copy, the Workshop mods the game must have found (a mods_STEAMTEST emptied by another series would go unseen).
+    # On a copy, the Workshop mods the game must have found (a test mods folder emptied by another series would go unseen).
     $missing = if ($noSteam) { @(Get-MissingTestMods $resultLog $copyDir) } else { @() }
     if ($noSteam) { Remove-Item $log -ErrorAction SilentlyContinue }
     Write-Output "done in $t s: $resultLog"

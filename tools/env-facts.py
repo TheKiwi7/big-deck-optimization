@@ -56,8 +56,10 @@ def main(argv):
             deployed = {d: short_hash(os.path.join(mods, 'BigDeckOptimization', d)) for d in DLLS}
             state = 'has the last Debug build' if deployed == built else 'DLLs differ from the last Debug build'
             tag = 'supported' if version in supported else 'NOT tested (do not use for results)'
-            test_mods = os.path.join(folder, 'mods_STEAMTEST')
-            extra = f'; mods_STEAMTEST: {", ".join(sorted(os.listdir(test_mods)))}' if os.path.isdir(test_mods) else ''
+            # The test mods folder: mods_STEAMTEST up to v0.114, mods\bdtest-workshop from v0.115 (parlib.ps1's Get-TestModsDir).
+            extra = ''.join(f'; {name}: {", ".join(sorted(os.listdir(os.path.join(folder, name))))}'
+                            for name in ('mods_STEAMTEST', os.path.join('mods', 'bdtest-workshop'))
+                            if os.path.isdir(os.path.join(folder, name)))
             print(f'copy {folder}: {version}, {tag}; mods: {", ".join(mod_dirs) or "none"}; {state}{extra}')
     else:
         print(f'no game copies under {games}')

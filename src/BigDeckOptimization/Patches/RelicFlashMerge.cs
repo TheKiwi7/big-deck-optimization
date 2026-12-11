@@ -60,7 +60,9 @@ public static class RelicFlashMerge
     /// Visual sets: their delegates are the log's listeners and the task helper's exception callback, reached on error paths
     /// only (an exception inside the effect's own code).
     /// </summary>
-    private static readonly string[] SoundSets = { "2873577A4A091527", "0AD730D8720F68E2", "299951257EABB67E" };
+    /// <remarks>v0.115.0's sound set (<c>117BE52ECC1AD317</c>): v0.114.0's 106 methods, the same code; only the compiler's name of
+    /// <c>ModHelper.IterateAllCombatStateSubscribers</c>' iterator class moved (<c>d__12</c> to <c>d__13</c>: a method added before it).</remarks>
+    private static readonly string[] SoundSets = { "2873577A4A091527", "0AD730D8720F68E2", "299951257EABB67E", "117BE52ECC1AD317" };
     private static readonly string[] PlayerVisualSets = { "B6B57C3676C5CC07", "B697AD41E405A702", "406A71DF5B8272CB", "27C66D82A0D04F02" };
     /// <summary>
     /// The relic bar effect's set: the handler, <c>DoFlash</c> and the script of the scene it instantiates (relic_inventory_flash_vfx's

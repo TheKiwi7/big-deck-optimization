@@ -49,7 +49,7 @@ GAME = Path(os.environ.get("STS2_GAME_DIR", r"C:\Program Files (x86)\Steam\steam
 
 def steamapps() -> Path:
     """The steamapps folder holding the Workshop items and manifests: the game's own library, or, for a game copy outside
-    Steam's library (STS2_GAME_DIR, e.g. C:\\Games\\StS2-beta-0.114.0), Steam's main one (as tools/autotest/common.ps1)."""
+    Steam's library (STS2_GAME_DIR, e.g. C:\\Games\\StS2-beta-0.115.0), Steam's main one (as tools/autotest/common.ps1)."""
     library = GAME.parent.parent
     if (library / "workshop").exists():
         return library

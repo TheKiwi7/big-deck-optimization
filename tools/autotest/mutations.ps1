@@ -161,8 +161,8 @@ function Get-MutationPlan([string]$name) {
         $search = @("`"$Data`"")
     }
     else {
-        $source = Get-ChildItem (Join-Path $GameDir "mods_STEAMTEST") -Recurse -Filter "$target.dll" -ErrorAction SilentlyContinue | Select-Object -First 1
-        if (-not $source) { throw "mutation $name`: no $target.dll under $(Join-Path $GameDir 'mods_STEAMTEST') (the test mods not added?)" }
+        $source = Get-ChildItem (Get-TestModsDir $GameDir) -Recurse -Filter "$target.dll" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $source) { throw "mutation $name`: no $target.dll under $(Get-TestModsDir $GameDir) (the test mods not added?)" }
         $in = $source.FullName
         $dll = Join-Path $folder $source.FullName.Substring($GameDir.TrimEnd('\').Length + 1)
         $search = @("`"$Data`"", "`"$($source.DirectoryName)`"")
@@ -187,8 +187,8 @@ if ($DryRun) {
     $names = @($Expected.Keys | Where-Object { $Only.Count -eq 0 -or $Only -contains $_ })
     foreach ($name in $names) {
         $target = $Expected[$name][0]
-        if ($target -ne "game" -and -not (Get-ChildItem (Join-Path $GameDir "mods_STEAMTEST") -Recurse -Filter "$target.dll" -ErrorAction SilentlyContinue)) {
-            Write-Output "== $name ($target): not planned, no $target.dll in this copy's mods_STEAMTEST (the run adds the test mods first)"
+        if ($target -ne "game" -and -not (Get-ChildItem (Get-TestModsDir $GameDir) -Recurse -Filter "$target.dll" -ErrorAction SilentlyContinue)) {
+            Write-Output "== $name ($target): not planned, no $target.dll in this copy's test mods folder $(Get-TestModsDir $GameDir) (the run adds the test mods first)"
             continue
         }
         $plan = Get-MutationPlan $name
@@ -228,7 +228,7 @@ Add-TestMods $GameDir
 Remove-Item $thinRoot -Recurse -Force -ErrorAction SilentlyContinue
 $scriptPath = Join-Path $Scenarios "$Scenario.txt"
 # The copy must come out as it went in: hard links share their content with it.
-$before = Get-ChildItem $GameDir -Recurse -File -Force | Where-Object { $_.FullName -notmatch '\\mods_STEAMTEST\\' } | ForEach-Object { "$($_.FullName)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" }
+$before = Get-ChildItem $GameDir -Recurse -File -Force | Where-Object { $_.FullName -notmatch '\\(mods_STEAMTEST|mods\\bdtest-workshop)\\' } | ForEach-Object { "$($_.FullName)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" }
 try {
     # What each mutation changes, built side by side: most of the time here is reading and writing the game's assembly.
     $names = @($Expected.Keys | Where-Object { $Only.Count -eq 0 -or $Only -contains $_ })
@@ -340,7 +340,7 @@ finally {
     Remove-Item $thinRoot -Recurse -Force -ErrorAction SilentlyContinue
     $runLock.ReleaseMutex(); $runLock.Dispose()
     Remove-TestMods $GameDir
-    $after = Get-ChildItem $GameDir -Recurse -File -Force | Where-Object { $_.FullName -notmatch '\\mods_STEAMTEST\\' } | ForEach-Object { "$($_.FullName)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" }
+    $after = Get-ChildItem $GameDir -Recurse -File -Force | Where-Object { $_.FullName -notmatch '\\(mods_STEAMTEST|mods\\bdtest-workshop)\\' } | ForEach-Object { "$($_.FullName)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" }
     $changed = @(Compare-Object $before $after)
     Write-Output "files of the copy changed: $($changed.Count)"
     $changed | Select-Object -First 5 | ForEach-Object { Write-Output "  $($_.InputObject)" }

@@ -83,7 +83,9 @@ public static class CardFlightLimit
     /// </summary>
     private static CodeSet? _endHead, _endWalk;
     private static readonly string[] EndHeadSets = { "28A87FFE9B87E84F", "850A90B2F90BF687", "850A90B2F90BF687" };
-    private static readonly string[] EndWalkSets = { "48D21397A007F655", "48D21397A007F655", "8EF196E566F01EC0" };
+    /// <summary>v0.115.0's walk (<c>0B839E1EA5C0CD89</c>): v0.114.0's 70 methods, the same code; only the compiler's name of
+    /// <c>ModHelper.IterateAllCombatStateSubscribers</c>' iterator class moved (<c>d__12</c> to <c>d__13</c>: a method added before it).</summary>
+    private static readonly string[] EndWalkSets = { "48D21397A007F655", "48D21397A007F655", "8EF196E566F01EC0", "0B839E1EA5C0CD89" };
 
     /// <summary>
     /// What a merged pile count runs once instead of once per card: the pile button's <c>NCombatCardPile.AddCard</c> and every game

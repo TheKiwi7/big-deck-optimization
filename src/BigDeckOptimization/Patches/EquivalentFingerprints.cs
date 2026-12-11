@@ -45,7 +45,11 @@ public static partial class PatchSafety
 
         // NHoverTipSet.Init, game v0.113 (beta): each text tip control gets ApplyRtlLayout (right-to-left layout when the
         // language is). HoverTipReuse only reuses a panel built for identical tips; a language change changes their text.
-        ["CF7925571216B6E1"] = new[] { "A0C3581A09BB9658" },
+        // v0.115 (beta): a tip's new ExtraIcons (HoverTipFactory.Static, a melody tip with several icons) each get a copy of
+        // the icon node, added next to it. HoverTip is a record struct, so the reuse's comparison takes ExtraIcons too (by
+        // reference: a list made anew per tip, so such a panel is rebuilt, as in the game); a reused panel isn't re-Init'd,
+        // so no copies pile up.
+        ["CF7925571216B6E1"] = new[] { "A0C3581A09BB9658", "EB6AADC6C25F84F4" },
 
         // NClickableControl.CheckMouseDragThreshold, game v0.113 (beta): compares squared distances (same result, the
         // threshold being positive there). Still only acts on a pressed button: what IdleButtonInput relies on.
@@ -75,5 +79,13 @@ public static partial class PatchSafety
         // CardModel.FromSerializable, game v0.114 (beta): calls UpgradeInternal(silent: false), the parameterless one's code
         // (above). Nothing else changed. LimitlessCloneMemo, LimitlessHookSkip.
         ["663431D80AC6CCDF"] = new[] { "7326C73D6E866981" },
+
+        // CardModel.Pile, game v0.115 (beta): the scan without LINQ, in the same order: the combat piles
+        // (PlayerCombatState.AllPiles), then the deck, then Player.Piles (unchanged: AllPiles, then _runPiles = [Deck], Deck
+        // being get-only). Same answer for every card; with another mod's patch on Player.Piles that only appends piles
+        // (RitsuLib's) too. One dropping a combat pile or the deck there would make the game's answer differ from
+        // PileIndex's (OwnsPile reads through the patched getter): the sampled check then faults the part (the game's
+        // getter). CardSortKeys' combat cards (the combat piles' fields) still decide when a card has a combat.
+        ["6A1FE5E50F9ECAC2"] = new[] { "869AEAAAF4E029BA" },
     };
 }

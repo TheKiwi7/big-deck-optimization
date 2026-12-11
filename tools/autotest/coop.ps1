@@ -4,8 +4,8 @@
 # -HostVisible: hands-on co-op (scenario cooptry): the host window stays on screen with sound for you to play, the
 # client (a scripted fake player) stays hidden and is closed when you close the host.
 # -TraceSec records a CPU trace of the host (results/<Name>-host.nettrace); keep the host alive until it ends.
-# Without Steam only <game>/mods and <game>/mods_STEAMTEST load. -WithMods copies the test mods into a game copy's
-# mods_STEAMTEST for the test (parlib.ps1's Get-TestModIds: the supported mods BaseLib, Limitless and BetterSpire2, plus
+# Without Steam only <game>/mods (and <game>/mods_STEAMTEST up to v0.114) load. -WithMods copies the test mods into a game copy's
+# test mods folder (parlib.ps1's Get-TestModsDir) for the test (parlib.ps1's Get-TestModIds: the supported mods BaseLib, Limitless and BetterSpire2, plus
 # BDTEST_EXTRA_MODS and the Workshop mods enabled in your settings; BDTEST_MODS replaces the list, 'none' leaves only this
 # mod; Add-TestMods: shared with the other series on that copy, removed when the last one ends). Copies, never links, so the cleanup can't touch the Workshop folders.
 # -StopWhen <regex>: ends the test as soon as the client log matches it (a client without this mod never quits by itself).
@@ -23,9 +23,9 @@ $clientScript = Join-Path $Scenarios "$Name-client.txt"
 foreach ($s in $hostScript, $clientScript) { if (-not (Test-Path $s)) { throw "No scenario $s" } }
 $CoopSlot = 70
 
-# Never on the Steam install: a normal launch reads its mods_STEAMTEST before the Workshop, so a copy left there (a test stopped
+# Never on the Steam install: a normal launch reads its test mods folder before the Workshop, so a copy left there (a test stopped
 # from outside) would shadow the Workshop mods, and their updates, in your own games. Set STS2_GAME_DIR to a game copy.
-if ($WithMods -and ($GameDir -match 'steamapps' -or -not (Test-Path (Join-Path $GameDir "steam_appid.txt")))) { throw "-WithMods copies mods into $GameDir\mods_STEAMTEST: use a game copy (STS2_GAME_DIR, with a steam_appid.txt), not the Steam install" }
+if ($WithMods -and ($GameDir -match 'steamapps' -or -not (Test-Path (Join-Path $GameDir "steam_appid.txt")))) { throw "-WithMods copies mods into $GameDir (Get-TestModsDir): use a game copy (STS2_GAME_DIR, with a steam_appid.txt), not the Steam install" }
 # An older coop.ps1 used your own user data and set your BigDeckOptimization.cfg aside: put back what one stopped from outside left.
 $config = Join-Path $UserData "mod_configs\BigDeckOptimization.cfg"
 $configBackup = Join-Path $Results "BigDeckOptimization.cfg.coop-backup"
@@ -38,8 +38,8 @@ if (Test-Path $marker) {
     elseif ((Get-Content $marker) -eq "no config" -and (Test-Path $config)) { Remove-Item $config; Write-Output "  test BigDeckOptimization.cfg removed" }
     Remove-Item $marker
 }
-$testMods = Join-Path $GameDir "mods_STEAMTEST"
-# Without -WithMods only this mod: a mods_STEAMTEST another series uses on this copy would load its mods too.
+$testMods = Get-TestModsDir $GameDir
+# Without -WithMods only this mod: a test mods folder another series uses on this copy would load its mods too.
 if (-not $WithMods -and (Test-Path $testMods)) { Remove-TestMods $GameDir; if (Test-Path $testMods) { throw "$testMods exists (another series on this copy, or not this tooling's): without -WithMods its mods would load" } }
 $realAppData = $env:APPDATA
 $slotLocked = $false
@@ -122,6 +122,6 @@ finally {
     $env:APPDATA = $realAppData
     foreach ($p in @($h, $c)) { if ($p -and -not $p.HasExited) { Stop-Process -Id $p.Id -Force; Write-Output "closed instance $($p.Id)" } }
     if ($slotLocked) { Unlock-Slot $CoopSlot }
-    if ($modsAdded) { Remove-TestMods $GameDir; Write-Output "test mods released: mods_STEAMTEST $(if (Test-Path $testMods) { 'kept (another series on this copy uses it)' } else { 'removed' })" }
+    if ($modsAdded) { Remove-TestMods $GameDir; Write-Output "test mods released: $testMods $(if (Test-Path $testMods) { 'kept (another series on this copy uses it)' } else { 'removed' })" }
 }
 exit $exitCode

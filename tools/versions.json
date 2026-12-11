@@ -6,18 +6,19 @@
   "BetterSpire2": "v1.83.14",
   "SpeedX": "0.11.12",
   "game_buildid": "26655341",
-  "beta_buildid": "26909018",
+  "beta_buildid": "27301894",
   "BaseLib_updated": "1795977127",
   "Limitless_updated": "1795900743",
   "BetterSpire2_updated": "1794676515",
   "SpeedX_updated": "1790050991",
   "betas": {
-    "v0.114.0": -1918903744
+    "v0.115.0": 241414375
   },
   "former_betas": {
     "v0.111.0": 222455745,
     "v0.113.0": 2138858832,
-    "v0.113.1": 358281912
+    "v0.113.1": 358281912,
+    "v0.114.0": -1918903744
   },
-  "verified": "2026-11-29"
+  "verified": "2026-12-11"
 }

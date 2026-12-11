@@ -92,7 +92,7 @@ foreach ($log in $logs) {
     # whatever -ErrorAction says), its empty turn starts make the comparison below differ.
     if (-not (Test-Path $log)) { $turnStates += ,(Get-TurnStates $log); $runs += ,@(); continue }
     Select-String -Path $log -CaseSensitive -Pattern "State divergence" -ErrorAction SilentlyContinue | Select-Object -First 1 | ForEach-Object { $problems += "$role`: $($_.Line.Trim())" }
-    # The Workshop mods its game must have found (a mods_STEAMTEST emptied by another series would go unseen).
+    # The Workshop mods its game must have found (a test mods folder emptied by another series would go unseen).
     Get-MissingTestMods $log $GameDir | Select-Object -First 2 | ForEach-Object { $problems += "$role`: $_" }
     # The enemies at each turn start (--bdturnstates; each peer's own player and piles differ by design).
     $turnStates += ,(Get-TurnStates $log)

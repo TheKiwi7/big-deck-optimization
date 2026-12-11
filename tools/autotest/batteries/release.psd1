@@ -11,7 +11,7 @@
     Env = @{ BDTEST_WORKSHOP = 'C:\steamcmd\steamapps\workshop\content\2868840' }
     Copies = @(
         @{ Name = 'pub';  Dir = 'C:\Games\StS2-public-0.111.1' }
-        @{ Name = 'beta'; Dir = 'C:\Games\StS2-beta-0.114.0' }
+        @{ Name = 'beta'; Dir = 'C:\Games\StS2-beta-0.115.0' }
     )
     Blocks = @(
         # Solo sessions: the par lists of both copies and the sweeps of both copies (one parsweep-all -GameDir pub,beta), in one pool.
@@ -91,7 +91,7 @@
             @{ Name = 'menu-languages'; Script = 'run.ps1'; Args = @('-Name', 'menu-languages', '-GameDir', '{copy}', '-TimeoutSec', '1500') }
         ) }
         # Extra Workshop mods most players combine: same scenarios with the mods enabled. Both: step by step, the two copies at once
-        # (2026-11-29; Exclusive, copy by copy, before): BDTEST_EXTRA_MODS fills the copy's mods_STEAMTEST, which every series on that
+        # (2026-11-29; Exclusive, copy by copy, before): BDTEST_EXTRA_MODS fills the copy's test mods folder (Get-TestModsDir), which every series on that
         # copy shares (Add-TestMods refuses another set while one is held), so two steps never overlap on one copy; each copy has its own.
         @{ Name = 'extra-mods'; Mode = 'Both'; Steps = @(
             # Not duplicates of solo-ab / solo-pace / solo-new although the scenario names repeat: BDTEST_EXTRA_MODS puts other mods in

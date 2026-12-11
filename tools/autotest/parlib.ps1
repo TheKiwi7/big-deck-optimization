@@ -80,14 +80,14 @@ function Lock-KeptSlot {
 
 # Sessions run without Steam (--force-steam off): with it the game writes saves straight to Steam Cloud through Steam's API,
 # whatever APPDATA says, and parallel sessions of one account make cloud conflicts. So no Workshop either: the mods go in the
-# copy's mods_STEAMTEST, as for co-op sessions, for as long as the script runs.
+# copy's test mods folder (Get-TestModsDir), as for co-op sessions, for as long as the script runs.
 function Add-TestMods([string]$gameDir) {
-    # Never on the Steam install: a normal launch reads its mods_STEAMTEST before the Workshop, so a copy left there
+    # Never on the Steam install: a normal launch reads the test mods folder before the Workshop, so a copy left there
     # (a session stopped from outside) shadows the Workshop mods, and their updates, in the user's own games.
     if ($gameDir -match 'steamapps' -or -not (Test-Path (Join-Path $gameDir "steam_appid.txt"))) { throw "Add-TestMods: $gameDir is not a game copy (no steam_appid.txt, or under steamapps)" }
     Set-CopyOverrides $gameDir
     $key = Get-CopyKey $gameDir
-    $testMods = Join-Path $gameDir "mods_STEAMTEST"
+    $testMods = Get-TestModsDir $gameDir
     $own = Join-Path $testMods ".bdtest-created"
     $wanted = @(Get-TestModIds)
     $items = @(Get-TestModItems)
@@ -130,7 +130,7 @@ function Add-TestMods([string]$gameDir) {
     finally { Exit-ModLock $lock }
 }
 
-# A copy's mods_STEAMTEST is shared by every series on that copy (par, parcoop, run.ps1 -GameDir...): each process using it holds
+# A copy's test mods folder is shared by every series on that copy (par, parcoop, run.ps1 -GameDir...): each process using it holds
 # a file open in test-mods\<copy hash>; the folder is made again or removed only when no other live process holds one.
 $ModHolderRoot = Join-Path $env:LOCALAPPDATA "BigDeckOptimization\test-mods"
 if (-not (Test-Path variable:global:BdModHolds)) { $global:BdModHolds = @{} }
@@ -138,6 +138,24 @@ if (-not (Test-Path variable:global:BdTestModManifests)) { $global:BdTestModMani
 if (-not (Test-Path variable:global:BdTestModIds)) { $global:BdTestModIds = @{} }
 
 function Get-CopyKey([string]$gameDir) { [IO.Path]::GetFullPath($gameDir).TrimEnd('\').ToLowerInvariant() }
+
+# Where a copy's game reads the test mods (Workshop mods copied in: sessions run without Steam). Up to v0.114 the game read
+# <game>\mods_STEAMTEST as the Workshop (source "steam_workshop"); v0.115.0 dropped that folder (ModManager.Initialize reads <game>\mods,
+# then the Workshop through Steam only), so there they go in <game>\mods\bdtest-workshop and load as mods of the mods folder (source
+# "mods_directory": only the mod menu's icon differs; this mod never reads a mod's source). Decided by the copy's own sts2.dll, whether
+# it still names mods_STEAMTEST (a UTF-16 string, at either byte alignment), once per copy and sts2.dll write time.
+if (-not (Test-Path variable:global:BdTestModsDirs)) { $global:BdTestModsDirs = @{} }
+function Get-TestModsDir([string]$gameDir) {
+    $dll = Join-Path $gameDir "data_sts2_windows_x86_64\sts2.dll"
+    if (-not (Test-Path $dll)) { throw "Get-TestModsDir: no $dll" }
+    $key = "$(Get-CopyKey $gameDir)|$((Get-Item $dll).LastWriteTimeUtc.Ticks)"
+    if (-not $global:BdTestModsDirs.ContainsKey($key)) {
+        $bytes = [IO.File]::ReadAllBytes($dll)
+        $reads = [Text.Encoding]::Unicode.GetString($bytes).Contains("mods_STEAMTEST") -or [Text.Encoding]::Unicode.GetString($bytes, 1, $bytes.Length - 1).Contains("mods_STEAMTEST")
+        $global:BdTestModsDirs[$key] = if ($reads) { "mods_STEAMTEST" } else { "mods\bdtest-workshop" }
+    }
+    Join-Path $gameDir $global:BdTestModsDirs[$key]
+}
 
 function Get-ModHolderDir([string]$gameDir) {
     $sha = [Security.Cryptography.SHA256]::Create()
@@ -161,7 +179,7 @@ function Test-OtherModHolders([string]$gameDir) {
 # One process at a time makes, checks or removes a copy's test mods (two series starting together).
 function Enter-ModLock {
     $mutex = [Threading.Mutex]::new($false, "Local\BigDeckOptimization-testmods")
-    try { if (-not $mutex.WaitOne(180000)) { $mutex.Dispose(); throw "mods_STEAMTEST: another test script kept its lock for 3 minutes" } }
+    try { if (-not $mutex.WaitOne(180000)) { $mutex.Dispose(); throw "test mods folder: another test script kept its lock for 3 minutes" } }
     catch [Threading.AbandonedMutexException] { }
     $mutex
 }
@@ -171,7 +189,7 @@ function Exit-ModLock($mutex) {
     $mutex.Dispose()
 }
 
-# The test mods a session's game did not find (no "Found mod manifest file" line for one of their .json files): a mods_STEAMTEST
+# The test mods a session's game did not find (no "Found mod manifest file" line for one of their .json files): a test mods folder
 # emptied under a running series would make both sides of an A/B run without those mods, and agree. Then each one's loading:
 # found is not loaded (the game logs every .json before reading it). A test mod must finish its initialization, without an exception
 # in its initializer (the game logs "Finished" all the same) or a degraded start. A mod the session's profile disables is a script's
@@ -187,8 +205,9 @@ function Get-MissingTestMods([string]$log, [string]$gameDir) {
     $manifests = @($global:BdTestModManifests[$key] | Where-Object { $_ })
     if ($manifests.Count -eq 0 -or -not (Test-Path $log)) { return }
     $found = @(Select-String -Path $log -SimpleMatch "Found mod manifest file" | ForEach-Object { $_.Line.Replace('/', '\') })
+    $folder = (Get-TestModsDir $gameDir).Substring($gameDir.TrimEnd('\').Length + 1)
     foreach ($manifest in $manifests) {
-        if (-not ($found | Where-Object { $_.EndsWith("mods_STEAMTEST\$manifest", [StringComparison]::OrdinalIgnoreCase) })) { "test mod not loaded: the game did not find mods_STEAMTEST\$manifest" }
+        if (-not ($found | Where-Object { $_.EndsWith("$folder\$manifest", [StringComparison]::OrdinalIgnoreCase) })) { "test mod not loaded: the game did not find $folder\$manifest" }
     }
     $loading = @(Select-String -Path $log -Pattern "^\[\w+\] (Finished mod initialization for '.*' \((\S+)\)\.|Skipping loading mod (\S+), it is set to disabled|Tried to load mod (\S+), but it depends on mods which have not been loaded: (.+)!|Exception thrown when calling mod initializer of type ([\w.]+))")
     $finished = @($loading | Where-Object { $_.Matches[0].Groups[2].Success } | ForEach-Object { $_.Matches[0].Groups[2].Value })
@@ -257,7 +276,7 @@ function Get-TestModIds {
 # Releases this process's hold on a copy's test mods, and removes the folder when no other live series holds it.
 function Remove-TestMods([string]$gameDir) {
     $key = Get-CopyKey $gameDir
-    $testMods = Join-Path $gameDir "mods_STEAMTEST"
+    $testMods = Get-TestModsDir $gameDir
     $own = Join-Path $testMods ".bdtest-created"
     $lock = Enter-ModLock
     try {
@@ -306,7 +325,8 @@ function Copy-DisplaySettings([string]$data, [bool]$solo) {
         # and its dependents: the series would run without them. A script disabling one on purpose does it after (Set-SlotModEnabled).
         if ($settings.mod_settings -and $settings.mod_settings.mod_list) {
             if ($null -eq $itemIds) { $itemIds = @(Get-TestModIds) + @(Get-TestModItems | ForEach-Object { Get-WorkshopModIds $_ }) }
-            $settings.mod_settings.mod_list | Where-Object { $_.source -eq "steam_workshop" -and $itemIds -contains $_.id } | ForEach-Object { $_.is_enabled = $true }
+            # Either source: slots serve every copy, whose games read the test mods as the Workshop or as the mods folder (Get-TestModsDir).
+            $settings.mod_settings.mod_list | Where-Object { $_.source -in "steam_workshop", "mods_directory" -and $itemIds -contains $_.id } | ForEach-Object { $_.is_enabled = $true }
         }
         [IO.File]::WriteAllText($file, ($settings | ConvertTo-Json -Depth 30))
     }
@@ -389,13 +409,16 @@ function Update-SlotModList([string]$slot, [scriptblock]$change) {
 }
 
 # Takes a Workshop mod out of a slot's solo profile or back in. The profile may have no entry for it yet: a mod without one loads.
-# The game goes by id and source, and reads mods_STEAMTEST as the Workshop.
+# The game goes by id and source; a copy's game reads the test mods as the Workshop or as the mods folder (Get-TestModsDir) and the
+# slot serves every copy, so both sources' entries are set.
 function Set-SlotModEnabled([string]$slot, [string]$id, [bool]$enabled) {
     Update-SlotModList $slot {
         param($mods)
-        $entry = @($mods | Where-Object { $_.id -eq $id })
-        if ($entry.Count) { $entry | ForEach-Object { $_.is_enabled = $enabled }; $mods }
-        else { $mods; [pscustomobject]@{ id = $id; is_enabled = $enabled; source = "steam_workshop" } }
+        $mods | Where-Object { $_.id -eq $id } | ForEach-Object { $_.is_enabled = $enabled }
+        $mods
+        foreach ($source in "steam_workshop", "mods_directory") {
+            if (-not @($mods | Where-Object { $_.id -eq $id -and $_.source -eq $source }).Count) { [pscustomobject]@{ id = $id; is_enabled = $enabled; source = $source } }
+        }
     }
 }
 
