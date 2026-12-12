@@ -64,7 +64,9 @@ public static partial class AutoTest
         _roomRng = (Rng)rngCtor.Invoke(new[] { Convert.ChangeType(1234u, rngCtor.GetParameters()[0].ParameterType), "bdtest" });
         _roomHandlers = new Dictionary<RoomType, IRoomHandler>();
         _screenHandlers = new Dictionary<Type, IScreenHandler>();
-        foreach (Type type in typeof(IHandler).Assembly.GetTypes().Where(t => t.IsClass && !t.IsAbstract && typeof(IHandler).IsAssignableFrom(t)))
+        // An open generic handler (v0.115's RestSiteOverlayScreenHandler<TScreen>, for the rest site's overlay animations) can't be
+        // made as it is: the game's AutoSlayer closes it per screen in its own table, whose instances of such handlers are taken below.
+        foreach (Type type in typeof(IHandler).Assembly.GetTypes().Where(t => t.IsClass && !t.IsAbstract && !t.ContainsGenericParameters && typeof(IHandler).IsAssignableFrom(t)))
         {
             IHandler handler = NewHandler(type);
             if (type.Name == "MapScreenHandler")
@@ -81,6 +83,16 @@ public static partial class AutoTest
             else if (handler is IScreenHandler screen)
             {
                 _screenHandlers[screen.ScreenType] = screen;
+            }
+        }
+        if (AccessTools.Field(typeof(MegaCrit.Sts2.Core.AutoSlay.AutoSlayer), "_screenHandlers")?.GetValue(new MegaCrit.Sts2.Core.AutoSlay.AutoSlayer()) is Dictionary<Type, IScreenHandler> game)
+        {
+            foreach ((Type screenType, IScreenHandler screen) in game)
+            {
+                if (screen.GetType().IsGenericType)
+                {
+                    _screenHandlers[screenType] = screen;
+                }
             }
         }
         Say($"  room handlers: {string.Join(", ", _roomHandlers.Keys)}; screen handlers {_screenHandlers.Count}, map {_mapHandler != null}");
