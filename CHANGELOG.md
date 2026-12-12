@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.3
+
+- Supports the game's new beta, v0.115: every speed-up works there as on the public version (v0.111). Without this update, the card tracking that removes the long first-turn freezes of huge decks, the fast creature tooltips, two of the skipped game checks, and parts of the merged relic flashes and of the limited stream of flying cards would have turned themselves off on v0.115 (the game was simply slower, never wrong).
+
 ## v1.3.2
 
 - Works with Limitless 1.2.2 (released 2026-11-28). With it, the speed-ups for stacked enchantments (skipping the cards that don't react to an effect, and skipping needless recalculations) would otherwise have turned themselves off. Limitless 1.2.2 changes the campfire's Clone option with stacked enchantments, and this mod leaves that part to the normal game.
