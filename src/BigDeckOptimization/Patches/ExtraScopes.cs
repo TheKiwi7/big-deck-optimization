@@ -35,15 +35,16 @@ public static class ExtraScopes
     private const string BetterSpireName = Name + ".BetterSpire2";
 
     /// <summary>
-    /// BetterSpire2 1.83.14's <c>DamageTracker.Recalculate</c> and the methods it calls that read the game (the others only
+    /// BetterSpire2 1.83.15's <c>DamageTracker.Recalculate</c> and the methods it calls that read the game (the others only
     /// show or hide its labels): the scope relies on them reading the combat without changing it, synchronously, on the
     /// main thread (what a refresh scope's cached listener lists need). A changed one leaves the scope off.
     /// </summary>
     private static readonly (string Method, string Fingerprint)[] BetterSpireReadOnly =
     {
-        ("Recalculate", "30626A8DDCE04FBA"),
+        ("Recalculate", "41789B61CBCCA048"),
         ("InvokeModifyDamage", "02EAC66D4A82BF51"),
-        ("CountInfernoTriggers", "2E63BF3D056FBAB6"),
+        ("CountInfernoTriggers", "A54E41D99F4481A5"),
+        ("GetInsatiableDominionDamage", "B836C58CBFF3C6B8"),
         ("GetHibernateSharedFrostBlock", "A95DC5113D2DF1C6"),
         ("IsMonsterInteractable", "F45A56F32F1E18A4"),
     };
