@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.4
+
+- Works with BetterSpire2 1.83.15 (released 2026-12-29). With it, the speed-up of BetterSpire2's incoming damage preview, which is recalculated several times a second during fights, would otherwise have turned itself off (the preview was simply slower with huge decks, never wrong). If you don't use BetterSpire2, nothing changes.
+
 ## v1.3.3
 
 - Supports the game's new beta, v0.115: every speed-up works there as on the public version (v0.111). Without this update, the card tracking that removes the long first-turn freezes of huge decks, the fast creature tooltips, two of the skipped game checks, and parts of the merged relic flashes and of the limited stream of flying cards would have turned themselves off on v0.115 (the game was simply slower, never wrong).
