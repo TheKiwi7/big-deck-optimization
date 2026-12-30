@@ -1,0 +1,31 @@
+# The run coopload-save made, loaded by both (coop-load.ps1): the client follows the host again, in the loaded lobby.
+timeout 500
+expect FOREIGN snapwalks kept [1-9]\d*, reused [1-9]\d*, checked [1-9]\d*, net compared [1-9]\d*, detections 0, net errors 0,.* co-op allows it True
+foreignpatch walk-expand-postfix MegaCrit.Sts2.Core.Combat.CombatState:IterateHookListeners
+foreignpatch walk-expand-postfix MegaCrit.Sts2.Core.Runs.RunState:IterateHookListeners
+cooploadready 2
+waitfor run 240
+cmd bdperf checks off
+coopsync fast
+wait 5
+runstate saved
+barrier loaded
+enemyhp 999999
+barrier hp
+cmd fight CULTISTS_NORMAL
+waitfor idle 600
+state t1
+barrier turn1
+play 3
+endturn
+waitfor idle 600
+state t2
+barrier turn2
+play 3
+coopsync fast
+barrier report
+foreignpatch snapwalks status
+cmd kill all
+waitfor nocombat 300
+wait 10
+quit

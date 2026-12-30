@@ -27,7 +27,7 @@ namespace BigDeckOptimization.Bench;
 /// </summary>
 internal static class JoinMismatchBench
 {
-    private const string Off = "+off";
+    private const string Off = " (mod off)";
 
     private static string Ours(string version, string tag = "") => ModEntry.Id + "-" + version + tag;
 
@@ -39,10 +39,11 @@ internal static class JoinMismatchBench
     {
         ("you off, host on", new[] { Ours("v1.1.0", Off) }, new[] { Ours("v1.1.0") }, false, "off-you", "ModMismatch"),
         ("you on, host off", new[] { Ours("v1.1.0") }, new[] { Ours("v1.1.0", Off) }, false, "on-you", "ModMismatch"),
-        ("you off, host exactsnap", new[] { Ours("v1.1.0", Off) }, new[] { Ours("v1.1.0", "+exactsnap") }, false, "off-you", "ModMismatch"),
-        ("you exactsnap, host none", new[] { Ours("v1.1.0", "+exactsnap") }, new[] { Ours("v1.1.0") }, false, "exactsnap", "ModMismatch"),
-        ("you exactsnap-c, host exactsnap-r", new[] { Ours("v1.1.0", "+exactsnap-c") }, new[] { Ours("v1.1.0", "+exactsnap-r") }, false, "exactsnap", "ModMismatch"),
-        ("you none, host exactsnap-c", new[] { Ours("v1.1.0") }, new[] { Ours("v1.1.0", "+exactsnap-c") }, false, "exactsnap", "ModMismatch"),
+        // Hosts still on v1.3.4 or earlier, with the tags it wrote: another version, whatever the tag.
+        ("host on an older version, +off", new[] { Ours("v1.3.5") }, new[] { Ours("v1.3.4", "+off") }, false, "version", "ModMismatch"),
+        ("host on an older version, +exactsnap", new[] { Ours("v1.3.5") }, new[] { Ours("v1.3.4", "+exactsnap") }, false, "version", "ModMismatch"),
+        ("host on an older version, +exactsnap-c", new[] { Ours("v1.3.5") }, new[] { Ours("v1.3.4", "+exactsnap-c") }, false, "version", "ModMismatch"),
+        ("same version, a tag not written any more", new[] { Ours("v1.1.0") }, new[] { Ours("v1.1.0", "+exactsnap") }, false, null, "ModMismatch"),
         ("versions differ", new[] { Ours("v1.1.0") }, new[] { Ours("v1.0.3") }, false, "version", "ModMismatch"),
         ("versions and tags differ", new[] { Ours("v1.1.0", Off) }, new[] { Ours("v1.0.3") }, false, "version", "ModMismatch"),
         // Controls: the game's text alone. The host's failed-join message (v0.111+) never gets the explanation (the owner's choice),
@@ -150,7 +151,7 @@ internal static class JoinMismatchBench
     /// <summary>The English texts exactly, and every embedded language's translation of each kind.</summary>
     private static void Texts(List<string> lines, List<string> problems)
     {
-        string[] on = { Ours("v1.1.0") }, off = { Ours("v1.1.0", Off) }, snap = { Ours("v1.1.0", "+exactsnap") }, old = { Ours("v1.0.3") };
+        string[] on = { Ours("v1.1.0") }, off = { Ours("v1.1.0", Off) }, old = { Ours("v1.0.3") };
         string? english = JoinMismatchNote.Explain(off, on, null)?.Text;
         if (english != JoinMismatchNote.OffYouText + "\n" + JoinMismatchNote.MustMatchText)
         {
@@ -171,7 +172,7 @@ internal static class JoinMismatchBench
             ($"We have: {a}, {b}\nThey have: {b}\n", false),
             ($"They have: {b}\nWe have: {a}\n", false),
             ($"We have: {a}\n", false),
-            ($"We have: {b}+offx\nThey have: {b}\n", false),
+            ($"We have: {b} (mod offx)\nThey have: {b}\n", false),
         };
         foreach ((string game, bool expectReplaced) in shapes)
         {
@@ -181,7 +182,7 @@ internal static class JoinMismatchBench
                 problems.Add($"Compose of '{Flat(game)}': replaced {replaced}, expected {expectReplaced} ('{Flat(composed)}')");
             }
         }
-        var kinds = new (string[] Own, string[] Theirs)[] { (off, on), (on, off), (snap, on), (on, old) };
+        var kinds = new (string[] Own, string[] Theirs)[] { (off, on), (on, off), (on, old) };
         const string prefix = "BigDeckOptimization.Localization.";
         string[] languages = typeof(Translations).Assembly.GetManifestResourceNames()
             .Where(r => r.StartsWith(prefix, StringComparison.Ordinal) && r.EndsWith(".json", StringComparison.Ordinal))

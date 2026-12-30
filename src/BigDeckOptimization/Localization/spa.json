@@ -29,7 +29,7 @@
   "kept_snapwalks": "Sigue activa con {mods}. En la comprobación de estado tras cada acción, sus añadidos a las listas de lo que reacciona a un efecto se calculan una vez por comprobación en lugar de para cada carta, y se comparan con los del juego antes de usarla. El juego en sí no cambia.",
   "kept_sortwalks": "Sigue activa con {mods}. Para ordenar las cartas antes de barajar, sus añadidos a las listas de lo que reacciona a un efecto se calculan una vez por ordenación en lugar de para cada carta, y se comparan por el camino con los del juego. El orden es el mismo.",
   "coop_checksum.title": "Comprobación de estado en cooperativo",
-  "coop_checksum.desc": "Comprobación de estado más rápida tras cada acción en cooperativo, y también en solitario en las versiones más recientes del juego (el mayor lag del cooperativo con mazos enormes). Con mods que añaden cosas a las listas de lo que reacciona a los efectos, los jugadores del cooperativo solo pueden unirse entre sí si todos tienen esta opción igual.",
+  "coop_checksum.desc": "Comprobación de estado más rápida tras cada acción en cooperativo, y también en solitario en las versiones más recientes del juego (el mayor lag del cooperativo con mazos enormes). En cooperativo, con mods que añaden cosas a las listas de lo que reacciona a los efectos, se aplica a todos los jugadores el ajuste del anfitrión.",
   "combat_refresh.title": "Actualización en combate",
   "combat_refresh.desc": "Actualización más rápida de las cartas y la interfaz tras cada acción en combate.",
   "hook_filter.title": "Omitir hooks vacíos",
@@ -74,7 +74,6 @@
   "card_type_line.desc": "Con BaseLib: muestra la línea de tipo de cada carta sin buscar entre todas las cartas del combate mods que la cambien, mientras ningún mod instalado lo haga (desplazar el mazo de robo, actualizar la mano). Mismo texto.",
   "join.off_you": "Big Deck Optimization está desactivado para ti pero activado para el anfitrión. Todos los jugadores deben tenerlo activado, o todos desactivado: actívalo (en sus ajustes, o con bdopt on en la consola; reinicia el juego si lo pide), o pide al anfitrión que lo desactive, y vuelve a unirte.",
   "join.on_you": "Big Deck Optimization está activado para ti pero desactivado para el anfitrión. Todos los jugadores deben tenerlo activado, o todos desactivado: desactívalo (en sus ajustes, o con bdopt off en la consola), o pide al anfitrión que lo active, y vuelve a unirte.",
-  "join.exactsnap": "La opción «Comprobación de estado en cooperativo» de Big Deck Optimization no está configurada igual que la del anfitrión (junto a mods como RitsuLib, decide cómo funciona esa comprobación): configúrala igual y vuelve a unirte. Si ya lo está, carga los mismos mods en el mismo orden que el anfitrión y reinicia el juego.",
   "join.version": "Todos los jugadores necesitan la misma versión de Big Deck Optimization (la tuya: {yours}, la del anfitrión: {theirs}).",
-  "join.must_match": "Lo que todos los jugadores deben tener igual en Big Deck Optimization: el mod activado o desactivado, su versión y, junto a mods como RitsuLib, su opción «Comprobación de estado en cooperativo». Sus otros ajustes pueden ser distintos (el inicio de combate rápido está activado para todos en cooperativo de todos modos)."
+  "join.must_match": "Lo que todos los jugadores deben tener igual en Big Deck Optimization: el mod activado o desactivado, y su versión. Sus otros ajustes pueden ser distintos (el inicio de combate rápido está activado para todos en cooperativo de todos modos)."
 }

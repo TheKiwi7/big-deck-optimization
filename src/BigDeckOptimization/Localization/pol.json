@@ -29,7 +29,7 @@
   "kept_snapwalks": "Działa dalej z {mods}. W sprawdzaniu stanu po każdej akcji ich dodatki do list tego, co reaguje na efekt, są obliczane raz na sprawdzenie zamiast dla każdej karty, a przed użyciem porównywane z tymi z gry. Sama gra nie jest zmieniana.",
   "kept_sortwalks": "Działa dalej z {mods}. Przy sortowaniu kart przed tasowaniem ich dodatki do list tego, co reaguje na efekt, są obliczane raz na sortowanie zamiast dla każdej karty i po drodze porównywane z tymi z gry. Kolejność jest ta sama.",
   "coop_checksum.title": "Sprawdzanie stanu w co-opie",
-  "coop_checksum.desc": "Szybsze sprawdzanie stanu po każdej akcji w co-opie, a w nowszych wersjach gry także w grze solo (największy lag co-opa przy ogromnych taliach). Przy modach, które dodają coś do list tego, co reaguje na efekty, gracze co-opa mogą do siebie dołączyć tylko wtedy, gdy wszyscy mają tę opcję ustawioną tak samo.",
+  "coop_checksum.desc": "Szybsze sprawdzanie stanu po każdej akcji w co-opie, a w nowszych wersjach gry także w grze solo (największy lag co-opa przy ogromnych taliach). W co-opie, przy modach, które dodają coś do list tego, co reaguje na efekty, ustawienie hosta obowiązuje wszystkich graczy.",
   "combat_refresh.title": "Odświeżanie w walce",
   "combat_refresh.desc": "Szybsze odświeżanie kart i interfejsu po każdej akcji w walce.",
   "hook_filter.title": "Pomijanie pustych hooków",
@@ -74,7 +74,6 @@
   "card_type_line.desc": "Z BaseLib: wyświetla linię typu każdej karty bez przeszukiwania wszystkich kart w walce w poszukiwaniu modów, które ją zmieniają, dopóki żaden zainstalowany mod tego nie robi (przewijanie stosu dobierania, odświeżanie ręki). Ten sam tekst.",
   "join.off_you": "Big Deck Optimization jest u ciebie wyłączony, a u hosta włączony. Wszyscy gracze muszą mieć go włączonego albo wszyscy wyłączonego: włącz go (w jego ustawieniach lub poleceniem bdopt on w konsoli; uruchom grę ponownie, jeśli o to poprosi) albo poproś hosta, by go wyłączył, i dołącz ponownie.",
   "join.on_you": "Big Deck Optimization jest u ciebie włączony, a u hosta wyłączony. Wszyscy gracze muszą mieć go włączonego albo wszyscy wyłączonego: wyłącz go (w jego ustawieniach lub poleceniem bdopt off w konsoli) albo poproś hosta, by go włączył, i dołącz ponownie.",
-  "join.exactsnap": "Opcja „Sprawdzanie stanu w co-opie” moda Big Deck Optimization nie jest ustawiona tak samo jak u hosta (przy modach takich jak RitsuLib decyduje ona, jak działa to sprawdzanie): ustaw ją tak samo i dołącz ponownie. Jeśli już jest, wczytaj te same mody w tej samej kolejności co host i uruchom grę ponownie.",
   "join.version": "Wszyscy gracze potrzebują tej samej wersji Big Deck Optimization (twoja: {yours}, hosta: {theirs}).",
-  "join.must_match": "Co musi być takie samo u wszystkich graczy w Big Deck Optimization: mod włączony lub wyłączony, jego wersja oraz, przy modach takich jak RitsuLib, jego opcja „Sprawdzanie stanu w co-opie”. Pozostałe ustawienia mogą się różnić (szybki początek walki i tak jest w co-opie włączony u wszystkich)."
+  "join.must_match": "Co musi być takie samo u wszystkich graczy w Big Deck Optimization: mod włączony lub wyłączony oraz jego wersja. Pozostałe ustawienia mogą się różnić (szybki początek walki i tak jest w co-opie włączony u wszystkich)."
 }

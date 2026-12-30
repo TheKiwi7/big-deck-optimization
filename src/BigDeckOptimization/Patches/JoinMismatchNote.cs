@@ -11,11 +11,10 @@ namespace BigDeckOptimization.Patches;
 
 /// <summary>
 /// The game's "mod mismatch" error, when it is only about this mod's join list entry (<see cref="CoopModeTag"/>), says why in
-/// plain words. The game lists each side's entries the other lacks: "BigDeckOptimization-v1.1.0+off" against
+/// plain words. The game lists each side's entries the other lacks: "BigDeckOptimization-v1.1.0 (mod off)" against
 /// "BigDeckOptimization-v1.1.0" tells a player nothing. When each side lists exactly one entry and both are this mod's, a
 /// postfix on <c>NetErrorInfo.GetErrorString</c> (the description the joining player's error popup shows) puts in place of the
-/// game's two lines (when its text is exactly those two lines: <see cref="Compose"/>; else after them): the mod off on one side (the <see cref="CoopModeTag.OffSuffix"/> tag on one side only), the "Co-op state check" option set differently
-/// (<see cref="CoopModeTag.ExactSnapSuffix"/> variants differing), or another version of this mod, then one line saying what
+/// game's two lines (when its text is exactly those two lines: <see cref="Compose"/>; else after them): the mod off on one side (the <see cref="CoopModeTag.OffSuffix"/> tag on one side only), or another version of this mod, then one line saying what
 /// must match. Any other difference (another mod, this mod missing on one side) keeps the game's text alone. The joining
 /// player only (the owner's choice): on v0.111+ the host's failed-join message is built from the same method, with
 /// <c>localIsHost</c> set, and keeps the game's text.
@@ -180,7 +179,7 @@ public static class JoinMismatchNote
     /// <summary>
     /// The text the popup shows: the explanation alone in place of the game's two lines when the game's text is exactly those two
     /// lines, the first naming this player's entry <paramref name="own"/> (and not the other), the second the other side's
-    /// <paramref name="theirs"/> (and not this one): "BigDeckOptimization-v1.1.0+off" and "BigDeckOptimization-v1.1.0" read as two
+    /// <paramref name="theirs"/> (and not this one): "BigDeckOptimization-v1.1.0 (mod off)" and "BigDeckOptimization-v1.1.0" read as two
     /// different mods, while the explanation names the one mod and what differs. Any other shape (a game update adding a line,
     /// another wording) keeps the game's lines, the explanation after them (<paramref name="replaced"/> false).
     /// </summary>
@@ -198,13 +197,14 @@ public static class JoinMismatchNote
         return replaced ? note : Append(game, note);
     }
 
-    /// <summary>The line names this entry whole: not as the start of a longer one ("-v1.1.0" inside "-v1.1.0+off").</summary>
+    /// <summary>The line names this entry whole: not as the start of a longer one ("-v1.1.0" inside "-v1.1.0 (mod off)").</summary>
     internal static bool Names(string line, string entry)
     {
         for (int at = line.IndexOf(entry, StringComparison.Ordinal); at >= 0; at = line.IndexOf(entry, at + 1, StringComparison.Ordinal))
         {
             int end = at + entry.Length;
-            if ((at == 0 || !EntryChar(line[at - 1])) && (end == line.Length || !EntryChar(line[end])))
+            if ((at == 0 || !EntryChar(line[at - 1])) && (end == line.Length || !EntryChar(line[end]))
+                && string.CompareOrdinal(line, end, CoopModeTag.OffSuffix, 0, CoopModeTag.OffSuffix.Length) != 0)
             {
                 return true;
             }
@@ -215,9 +215,10 @@ public static class JoinMismatchNote
     private static bool EntryChar(char c) => char.IsLetterOrDigit(c) || c is '+' or '-' or '.' or '_';
 
     /// <summary>
-    /// This mod's join list entry (<see cref="CoopModeTag"/>): <c>BigDeckOptimization-&lt;version&gt;[tag]</c>, the tag one of
-    /// <see cref="CoopModeTag.Suffixes"/>. False for another mod's entry, including one whose id merely starts with this mod's
-    /// ("BigDeckOptimization-Extra-v1": a version never has a dash, the tags' own dash stripped first).
+    /// This mod's join list entry (<see cref="CoopModeTag"/>): <c>BigDeckOptimization-&lt;version&gt;[tag]</c>, the tag
+    /// <see cref="CoopModeTag.OffSuffix"/> or what a version up to v1.3.4 wrote (<c>+off</c>, <c>+exactsnap[-c|-r]</c>). False for
+    /// another mod's entry, including one whose id merely starts with this mod's ("BigDeckOptimization-Extra-v1": a version never
+    /// has a dash, the old tags' own dash stripped first).
     /// </summary>
     internal static bool TryParse(string? entry, out string version, out string tag)
     {
@@ -228,14 +229,11 @@ public static class JoinMismatchNote
             return false;
         }
         string rest = entry.Substring(prefix.Length);
-        foreach (string known in CoopModeTag.Suffixes)
+        int at = rest.EndsWith(CoopModeTag.OffSuffix, StringComparison.Ordinal) ? rest.Length - CoopModeTag.OffSuffix.Length : rest.IndexOf('+');
+        if (at >= 0)
         {
-            if (rest.EndsWith(known, StringComparison.Ordinal))
-            {
-                tag = known;
-                rest = rest.Substring(0, rest.Length - known.Length);
-                break;
-            }
+            tag = rest.Substring(at);
+            rest = rest.Substring(0, at);
         }
         version = rest;
         return rest.Length > 0 && rest.IndexOf('-') < 0;
@@ -244,7 +242,7 @@ public static class JoinMismatchNote
     /// <summary>
     /// The explanation for these lists (see <see cref="Lists"/>), in this game language code (English without a translation),
     /// or null when they differ by more than this mod's entry: exactly one entry on each side, both this mod's. Kind: "version",
-    /// "off-you" (this player, joining, has the mod off and the host on), "on-you", "exactsnap". The joining player's wording
+    /// "off-you" (this player, joining, has the mod off and the host on), "on-you". The joining player's wording
     /// (the host's message is left as the game's). Pure (the bench feeds it synthetic lists).
     /// </summary>
     internal static (string Kind, string Text)? Explain(IReadOnlyList<string>? own, IReadOnlyList<string>? theirs, string? language)
@@ -277,8 +275,7 @@ public static class JoinMismatchNote
         }
         else
         {
-            kind = "exactsnap";
-            text = Translations.Get(language, "join.exactsnap", ExactSnapText);
+            return null; // Tags this version doesn't write.
         }
         return (kind, text + "\n" + Translations.Get(language, "join.must_match", MustMatchText));
     }
@@ -290,12 +287,9 @@ public static class JoinMismatchNote
     public const string OnYouText =
         "Big Deck Optimization is on for you but turned off for the host. Every player must have it on, or every player off: turn it off (its settings, or bdopt off in the console), or ask the host to turn it on, then join again.";
 
-    public const string ExactSnapText =
-        "The \"Co-op state check\" option of Big Deck Optimization isn't set the same way as the host's (next to mods like RitsuLib, it decides how that check works): set it the same way, then join again. If it already is, load the same mods in the same order as the host and restart the game.";
-
     public const string VersionText =
         "Every player needs the same version of Big Deck Optimization (yours: {yours}, the host's: {theirs}).";
 
     public const string MustMatchText =
-        "What every player must have the same for Big Deck Optimization: the mod on or off, its version and, next to mods like RitsuLib, its \"Co-op state check\" option. Its other settings may differ (the fast combat start is on for every player in co-op anyway).";
+        "What every player must have the same for Big Deck Optimization: the mod on or off, and its version. Its other settings may differ (the fast combat start is on for every player in co-op anyway).";
 }

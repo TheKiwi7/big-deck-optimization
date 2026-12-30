@@ -1,0 +1,43 @@
+# CoopStateSync (host; DESIGN, v1.3.5): with another mod's postfix on the listener walks, the host has the state check option off: both exact,
+# nothing reused on either.
+timeout 1100
+expect FOREIGN snapwalks kept 0, reused 0, checked 0, net compared 0, detections 0,.* co-op allows it False
+foreignpatch walk-expand-postfix MegaCrit.Sts2.Core.Combat.CombatState:IterateHookListeners
+foreignpatch walk-expand-postfix MegaCrit.Sts2.Core.Runs.RunState:IterateHookListeners
+cmd bdopt coop_checksum off
+cmd bdopt listeners off
+coopsync exact
+mplobby NECROBINDER 2
+waitfor run 240
+cmd bdperf checks off
+coopsync exact
+wait 8
+cmd bigdeck import ref all all {hash:ref}
+wait 5
+cmd bigdeck trim 600
+enemyhp 999999
+barrier imported
+cmd fight CULTISTS_NORMAL
+waitfor idle 900
+coopsync exact
+state t1
+play 3
+barrier before-mid
+coopsync exact
+barrier after-mid
+endturn
+waitfor idle 900
+state t2
+play 3
+endturn
+waitfor idle 900
+state t3
+coopsync exact
+barrier report
+foreignpatch report end
+foreignpatch snapwalks status
+foreignpatch require nodouble
+cmd kill all
+waitfor nocombat 600
+wait 20
+quit

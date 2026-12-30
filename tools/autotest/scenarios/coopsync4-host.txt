@@ -1,0 +1,41 @@
+# CoopStateSync (host; DESIGN, v1.3.5): with another mod's postfix on the listener walks, four players (coop4.ps1): the clients follow the host,
+# then one of them can't any more: the host puts all four on exact.
+timeout 1100
+expect FOREIGN snapwalks kept [1-9]\d*, reused [1-9]\d*, checked [1-9]\d*, net compared [1-9]\d*, detections 0, net errors 0,.* co-op allows it False
+foreignpatch walk-expand-postfix MegaCrit.Sts2.Core.Combat.CombatState:IterateHookListeners
+foreignpatch walk-expand-postfix MegaCrit.Sts2.Core.Runs.RunState:IterateHookListeners
+coopsync fast
+mplobby NECROBINDER 4
+waitfor run 240
+cmd bdperf checks off
+coopsync fast
+wait 8
+cmd bigdeck import ref all all {hash:ref}
+wait 5
+cmd bigdeck trim 300
+enemyhp 999999
+barrier imported
+cmd fight CULTISTS_NORMAL
+waitfor idle 900
+coopsync fast
+state t1
+play 3
+barrier before-mid
+coopsync exact
+barrier after-mid
+endturn
+waitfor idle 900
+state t2
+play 3
+endturn
+waitfor idle 900
+state t3
+coopsync exact
+barrier report
+foreignpatch report end
+foreignpatch snapwalks status
+foreignpatch require nodouble
+cmd kill all
+waitfor nocombat 600
+wait 20
+quit

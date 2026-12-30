@@ -1,0 +1,21 @@
+# A co-op run saved for coopload-host/client (coop-load.ps1).
+timeout 500
+mplobby NECROBINDER 2
+waitfor run 240
+cmd bdperf checks off
+wait 4
+cmd bigdeck import ref all all {hash:ref}
+enemyhp 1
+selector ui
+barrier start
+cmd fight CULTISTS_NORMAL
+waitfor combat 300
+autoroom 300
+barrier fight
+wait 3
+automap
+wait 5
+runstate saved
+barrier saved
+wait 3
+quit

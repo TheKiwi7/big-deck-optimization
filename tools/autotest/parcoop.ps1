@@ -18,7 +18,7 @@
 # (results/<version>/durations.tsv, else the host's last log of that script; unknown ones first, the mod-off sides first among
 # them: the longest by far at these deck sizes).
 # The -autooff twins are vanilla pairs: both peers launched with --bdvanilla too (no patch of this mod installed but the test
-# tooling and CoopModeTag, whose join entry then says "+off", as a player's who started with the mod off: the twin's 'coopmodetag
+# tooling and CoopModeTag, whose join entry then says "(mod off)", as a player's who started with the mod off: the twin's 'coopmodetag
 # off' line checks it, and --bdoff from its 'launchoff' line still turns the switch off before the lobby), as solo mod-off sides
 # are; each log must say so (BDVANILLA) and no other may. Kept when the pair passed (results/baselines/<version>/coop/, keyed by
 # Get-CoopBaselineKey), reused with -UseBaselines. -PatchedOff: the twins the old way, every patch installed then off (--bdoff),
@@ -60,7 +60,7 @@ $waiting = [Collections.Generic.List[object]]::new()
 # A scenario's mod-off twin: each peer launched with the mod off ('launchoff': Start-Peer adds --bdoff, which turns it off for
 # the session before the main menu's --fastmp lobby exists; a script line comes too late there: the lobby is already open, so
 # 'bdopt off' would ask for 'bdopt off yes', and v0.111+ would have built its join list with the mod on). Then 'coopmodetag
-# off' after the lobby: the join list the game compares says "+off" on both peers, which joined. The run's creation is the
+# off' after the lobby: the join list the game compares says "(mod off)" on both peers, which joined. The run's creation is the
 # game's own too; without the lines that only make sense with the mod on (bdperf comparisons, option switches, counters, effects and their
 # checks, positive controls, the mod's own probes: button input checks, tip rebuilds, a fake conflicting patch, a fault probe, a
 # rebuild check). The synthetic foreign patches stay (they stand for another mod every side has), only 'foreignpatch require'

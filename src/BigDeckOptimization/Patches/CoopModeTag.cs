@@ -17,10 +17,11 @@ namespace BigDeckOptimization.Patches;
 /// The game already refuses a player whose gameplay mods differ from the host's: the client compares the host's
 /// <see cref="ModManager.GetGameplayRelevantModNameList"/> (<c>id-version</c> of each mod affecting gameplay, sent in the
 /// host's first message) with its own and stops the join with its "mod mismatch" error, naming both. With the mod off
-/// (master switch off, or turned off when the game started), this mod's entry reads <c>BigDeckOptimization-v1.0.3+off</c>:
+/// (master switch off, or turned off when the game started), this mod's entry reads <c>BigDeckOptimization-v1.0.3 (mod off)</c>
+/// (<c>+off</c> until v1.3.4, which told a player nothing):
 /// an "on" and an "off" player can't play together; two "off" players can. Anyone can host either way. The marker is in the
 /// version part, without a dash: a mod splitting entries at their last dash (a mod sync or compatibility screen) reads this
-/// mod's id and a version "v1.0.3+off", not a mod "BigDeckOptimization-v1.0.3" nobody has.
+/// mod's id and a version "v1.0.3 (mod off)", not a mod "BigDeckOptimization-v1.0.3" nobody has.
 ///
 /// When the list is read: v0.107.1 builds it at each connection (the host's <c>InitialGameInfoMessage</c>, the client's
 /// <c>JoinFlow</c> check), so it is the state at that moment. v0.111+ builds it once, in <c>PeerVersionInfo.LocalDefault</c>
@@ -29,14 +30,8 @@ namespace BigDeckOptimization.Patches;
 /// switch changes, so a player joining later is compared with this player's state at that handshake, not the one from when
 /// hosting started.
 ///
-/// A second tag, <c>+exactsnap</c> (owner's rule of 2026-11-17: a desync this mod could cause must never be reproducible): with
-/// the mod on, when other mods' postfixes are on the listener walks and this player's co-op state checks can't reuse their
-/// outputs (the "Co-op state check" option off, a fault, the net missing), or <c>+exactsnap-c</c> / <c>+exactsnap-r</c> when only
-/// the combat / run walk's can't be reused while the other's can (other mods' patches loaded in another order):
-/// <see cref="ListenerCache.SnapshotWalksTag"/>, the per-walk decisions.
-/// A player whose state checks reuse them and one whose checks can't would compute different checksums at the same point every
-/// time if a premise violation escaped the reuse's net; with the tag they can't join each other (the game's mod mismatch
-/// error), whatever the number of re-hosts. Retagged as the off tag is, at every settings change (<see cref="Config.Settings.ApplyAll"/>).
+/// Until v1.3.4 a second tag, <c>+exactsnap</c>, also kept players whose state checks work differently from joining each other:
+/// <see cref="CoopStateSync"/> makes them work the same instead.
 ///
 /// Applied even when the mod was turned off at the start (<see cref="ModEntry.StartedOff"/>: then nothing else is but
 /// <see cref="JoinMismatchNote"/>, which explains the game's refusal over this entry). It
@@ -48,10 +43,12 @@ public static class CoopModeTag
 {
     public const string Name = "CoopModeTag";
 
-    public const string OffSuffix = "+off";
+    public const string OffSuffix = " (mod off)";
 
-    /// <summary>The mod on, its co-op state checks unable to reuse the walks' outputs other mods' postfixes make (see the class).</summary>
+#if BENCH
+    /// <summary>The tag of v1.3.4 and earlier, never written any more: the coopmodetag test command still tells it apart.</summary>
     public const string ExactSnapSuffix = "+exactsnap";
+#endif
 
     public static bool Applied { get; private set; }
 
@@ -224,11 +221,8 @@ public static class CoopModeTag
         }
     }
 
-    /// <summary>This player's tag now: <see cref="OffSuffix"/> with the mod off, <see cref="ExactSnapSuffix"/> (see the class), or none.</summary>
-    public static string Suffix => Off ? OffSuffix : ListenerCache.SnapshotWalksTag;
-
-    /// <summary>Every tag this class writes, the longest first (stripped before the current one is written; JoinMismatchNote reads them).</summary>
-    internal static readonly string[] Suffixes = { ExactSnapSuffix + "-c", ExactSnapSuffix + "-r", ExactSnapSuffix, OffSuffix };
+    /// <summary>This player's tag now: <see cref="OffSuffix"/> with the mod off, or none.</summary>
+    public static string Suffix => Off ? OffSuffix : "";
 
     /// <summary>
     /// The entry of this mod in <paramref name="list"/> as <see cref="Suffix"/> says (tagged or not): the game's own value when on
@@ -245,15 +239,7 @@ public static class CoopModeTag
             {
                 continue;
             }
-            string bare = entry;
-            foreach (string known in Suffixes)
-            {
-                if (entry.EndsWith(known, StringComparison.Ordinal))
-                {
-                    bare = entry.Substring(0, entry.Length - known.Length);
-                    break;
-                }
-            }
+            string bare = entry.EndsWith(OffSuffix, StringComparison.Ordinal) ? entry.Substring(0, entry.Length - OffSuffix.Length) : entry;
             string wanted = bare + suffix;
             if (entry != wanted)
             {

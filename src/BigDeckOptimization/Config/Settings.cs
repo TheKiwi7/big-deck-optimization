@@ -37,10 +37,13 @@ public static class Settings
         public Func<string?> Unavailable { get; } = unavailable ?? (() => faults.Any(ModEntry.NotApplied) ? GameChanged : null);
         public bool Wanted { get; internal set; } = defaultOn;
         public string? Fault => Faults.FirstOrDefault(PatchSafety.IsFaulted);
-        public bool Effective => Master && Wanted && Fault == null;
+        /// <summary>On for this co-op game because the host's is (<see cref="FollowHost"/>), whatever this player chose; never saved.</summary>
+        public bool HostOn { get; internal set; }
+        public bool On => Wanted || HostOn;
+        public bool Effective => Master && On && Fault == null;
         public OptionPart[] Parts { get; } = parts ?? Array.Empty<OptionPart>();
         public Action<bool>? SetParts { get; } = setParts;
-        public bool PartsEffective => Master && Wanted && !(wholeFaults ?? Array.Empty<string>()).Any(PatchSafety.IsFaulted);
+        public bool PartsEffective => Master && On && !(wholeFaults ?? Array.Empty<string>()).Any(PatchSafety.IsFaulted);
 
         /// <summary>Fault names that take the parts away too: switches over the whole option, not pieces of it (<see cref="StateOf(Option)"/>).</summary>
         public string[] WholeFaults { get; } = wholeFaults ?? Array.Empty<string>();
@@ -370,7 +373,7 @@ public static class Settings
     {
         try
         {
-            if (ModEntry.StartedOff || !Master || !option.Wanted)
+            if (ModEntry.StartedOff || !Master || !option.On)
             {
                 return null;
             }
@@ -408,7 +411,7 @@ public static class Settings
                 continue;
             }
             owned = true;
-            if (option.Wanted && option.Unavailable() == null && !PatchSafety.IsFaulted(patch) && !ModEntry.NotApplied(patch))
+            if (option.On && option.Unavailable() == null && !PatchSafety.IsFaulted(patch) && !ModEntry.NotApplied(patch))
             {
                 return true;
             }
@@ -534,7 +537,7 @@ public static class Settings
             {
                 return PartState.Inactive; // Can't run whatever the switches say.
             }
-            if (!Master || !option.Wanted)
+            if (!Master || !option.On)
             {
                 return PartState.Healthy; // Off by the player's choice.
             }
@@ -630,7 +633,7 @@ public static class Settings
             "Visual: plays the combat-start relic effects without their animation waits (like the game's Instant speed), from the number of relics set below (0 = always, the default). Same results. Solo only: always on in co-op, so every player starts the combat at the same pace.",
             new[] { FastCombatStart.Name }, on => FastCombatStart.Enabled = on),
         new("coop_checksum", "Co-op state check",
-            "Faster state check after every action in co-op, and in solo too on newer game versions (the biggest co-op lag with huge decks). Next to mods that add to the lists of what reacts to effects, co-op players can only join each other with this option set the same way.",
+            "Faster state check after every action in co-op, and in solo too on newer game versions (the biggest co-op lag with huge decks). In co-op, next to mods that add to the lists of what reacts to effects, the host's setting applies to every player.",
             new[] { ListenerCache.Name, ListenerCache.SnapshotFault }, on => ListenerCache.SnapshotEnabled = on,
             () => NoneApplied(ListenerCache.Name, ReplayStateSkip.Name, SavedPropertyLookup.Name, RelicStateReuse.Name, SnapshotCardReuse.Name),
             parts: new OptionPart[] { new(SnapshotCardReuse.Name, NeedsMods: true), new(ReplayStateSkip.Name), new(SavedPropertyLookup.Name), new(RelicStateReuse.Name), new(RelicStateReuse.ScalarName), new(ListenerCache.SnapshotWalksName) },
@@ -1027,9 +1030,36 @@ public static class Settings
                 MegaCrit.Sts2.Core.Logging.Log.Warn($"[{ModEntry.Id}] {option.Key}: parts' switches not set: {e.Message}");
             }
         }
-        // The co-op join lists already handed out say what the switches now give (CoopModeTag: whether this player's state checks
-        // can reuse the walks' outputs is part of what co-op players must share). Never throws.
-        CoopModeTag.Refresh();
+        // Co-op players' state checks must all work the same way: the host decides again, a client says when it can't. Never throws.
+        CoopStateSync.Changed();
+    }
+
+    /// <summary>What a state check needs to reuse the listener walks' outputs (<see cref="ListenerCache.SnapshotWalksAble"/>).</summary>
+    private static readonly string[] HostKeys = { "coop_checksum", "listeners" };
+
+    /// <summary>This player's options in <see cref="HostKeys"/> are on for this co-op game because the host's are.</summary>
+    public static bool FollowingHost { get; private set; }
+
+    /// <summary>
+    /// Switches the options co-op players must share on for this session, whatever this player chose, or back to that choice
+    /// (<see cref="CoopStateSync"/>). What is saved and shown as the player's choice (<see cref="Option.Wanted"/>) stays.
+    /// </summary>
+    internal static void FollowHost(bool on)
+    {
+        if (FollowingHost == on)
+        {
+            return;
+        }
+        FollowingHost = on;
+        foreach (string key in HostKeys)
+        {
+            if (Find(key) is { } option)
+            {
+                option.HostOn = on;
+            }
+        }
+        ApplyAll();
+        NotifyStatesChanged();
     }
 
     /// <summary>One line per optimization, for bdopt.</summary>
@@ -1064,6 +1094,7 @@ public static class Settings
         {
             string state = option.Unavailable() is { } why ? why
                 : option.Fault is { } fault ? $"OFF, disabled after an error ({fault}), see log" + (option.PartsOutliveFault && Master && option.Wanted ? ", its other parts still on" : "")
+                : option.HostOn && !option.Wanted ? "on for this co-op game (the host's setting), OFF in yours"
                 : !option.Wanted ? (option.Key == "fast_combat_start" && Master ? "OFF in solo (setting), always on in co-op" : "OFF (setting)")
                 : Master ? "on" : "off";
             if (ConflictingMods(option).Concat(PatchSafety.HasUnnamedNotes(PatchNames(option)) ? new[] { OtherModsText } : Array.Empty<string>()).ToList() is { Count: > 0 } mods

@@ -29,7 +29,7 @@
   "kept_snapwalks": "{mods} ile de etkin. Her eylemden sonraki durum kontrolünde, bir etkiye tepki verenlerin listelerine yaptıkları eklemeler her kart için değil, kontrol başına bir kez hesaplanır ve kullanılmadan önce oyunun kendi listeleriyle karşılaştırılır. Oyunun kendisi değişmez.",
   "kept_sortwalks": "{mods} ile de etkin. Karıştırmadan önce kartları sıralarken, bir etkiye tepki verenlerin listelerine yaptıkları eklemeler her kart için değil, sıralama başına bir kez hesaplanır ve yol boyunca oyunun kendi listeleriyle karşılaştırılır. Sıra aynıdır.",
   "coop_checksum.title": "Co-op durum kontrolü",
-  "coop_checksum.desc": "Co-op'ta (oyunun yeni sürümlerinde tek oyunculu modda da) her eylemden sonra daha hızlı durum kontrolü (devasa destelerle co-op'taki en büyük gecikme). Etkilere tepki verenlerin listelerine ekleme yapan modlarla, co-op oyuncuları ancak herkes bu seçeneği aynı şekilde ayarlamışsa birbirine katılabilir.",
+  "coop_checksum.desc": "Co-op'ta (oyunun yeni sürümlerinde tek oyunculu modda da) her eylemden sonra daha hızlı durum kontrolü (devasa destelerle co-op'taki en büyük gecikme). Co-op'ta, etkilere tepki verenlerin listelerine ekleme yapan modlarla, oyunu kuran oyuncunun ayarı herkes için geçerli olur.",
   "combat_refresh.title": "Savaşta yenileme",
   "combat_refresh.desc": "Savaşta her eylemden sonra kartların ve arayüzün daha hızlı yenilenmesi.",
   "hook_filter.title": "Boş hook'ları atla",
@@ -74,7 +74,6 @@
   "card_type_line.desc": "BaseLib ile: yüklü hiçbir mod kart türü satırını değiştirmediği sürece, her kartın türü satırını savaştaki tüm kartları bunu değiştiren modlar için taramadan gösterir (çekme yığınında kaydırma, eli yenileme). Aynı metin.",
   "join.off_you": "Big Deck Optimization sizde kapalı ama oyunu kuran oyuncuda açık. Tüm oyuncularda açık ya da tüm oyuncularda kapalı olmalı: açın (ayarlarından ya da konsolda bdopt on ile; oyun isterse yeniden başlatın) ya da oyunu kuran oyuncudan kapatmasını isteyin, sonra tekrar katılın.",
   "join.on_you": "Big Deck Optimization sizde açık ama oyunu kuran oyuncuda kapalı. Tüm oyuncularda açık ya da tüm oyuncularda kapalı olmalı: kapatın (ayarlarından ya da konsolda bdopt off ile) ya da oyunu kuran oyuncudan açmasını isteyin, sonra tekrar katılın.",
-  "join.exactsnap": "Big Deck Optimization'ın \"Co-op durum kontrolü\" seçeneği oyunu kuran oyuncudakiyle aynı ayarlanmamış (RitsuLib gibi modlarla birlikte bu kontrolün nasıl çalıştığını belirler): aynı şekilde ayarlayın, sonra tekrar katılın. Zaten aynıysa, oyunu kuran oyuncuyla aynı modları aynı sırayla yükleyin ve oyunu yeniden başlatın.",
   "join.version": "Tüm oyuncuların aynı Big Deck Optimization sürümüne ihtiyacı var (sizinki: {yours}, oyunu kuran oyuncununki: {theirs}).",
-  "join.must_match": "Big Deck Optimization için tüm oyuncularda aynı olması gerekenler: modun açık ya da kapalı olması, sürümü ve RitsuLib gibi modlarla birlikte \"Co-op durum kontrolü\" seçeneği. Diğer ayarları farklı olabilir (co-op'ta hızlı savaş başlangıcı zaten herkes için açıktır)."
+  "join.must_match": "Big Deck Optimization için tüm oyuncularda aynı olması gerekenler: modun açık ya da kapalı olması ve sürümü. Diğer ayarları farklı olabilir (co-op'ta hızlı savaş başlangıcı zaten herkes için açıktır)."
 }

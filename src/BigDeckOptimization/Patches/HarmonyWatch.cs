@@ -342,6 +342,9 @@ public static class HarmonyWatch
                 }
             }
             Interlocked.Increment(ref _epoch);
+            // A patch on the listener walks can change what this player's co-op state checks can do: the others hear of it now,
+            // not at the first check that finds out.
+            CoopStateSync.Changed();
         }
         foreach ((MethodBase original, bool failed) in pending)
         {

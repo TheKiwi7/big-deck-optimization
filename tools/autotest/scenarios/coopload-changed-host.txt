@@ -1,0 +1,40 @@
+# The same save loaded again after the host turned its state check option off since (coop-load.ps1); then on and off again in the
+# loaded run's lobby, the client already there: the client follows each time. The run is played exact on both.
+timeout 500
+expect FOREIGN snapwalks kept 0, reused 0, checked 0, net compared 0, detections 0,.* co-op allows it False
+foreignpatch walk-expand-postfix MegaCrit.Sts2.Core.Combat.CombatState:IterateHookListeners
+foreignpatch walk-expand-postfix MegaCrit.Sts2.Core.Runs.RunState:IterateHookListeners
+cmd bdopt coop_checksum off
+coopsync exact
+wait 25
+cmd bdopt coop_checksum on
+coopsync fast
+wait 8
+cmd bdopt coop_checksum off
+coopsync exact
+cooploadready 2
+waitfor run 240
+cmd bdperf checks off
+coopsync exact
+wait 5
+runstate saved
+barrier loaded
+enemyhp 999999
+barrier hp
+cmd fight CULTISTS_NORMAL
+waitfor idle 600
+state t1
+barrier turn1
+play 3
+endturn
+waitfor idle 600
+state t2
+barrier turn2
+play 3
+coopsync exact
+barrier report
+foreignpatch snapwalks status
+cmd kill all
+waitfor nocombat 300
+wait 10
+quit

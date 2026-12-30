@@ -1,0 +1,34 @@
+# Client; see coopload-host.
+timeout 500
+expect FOREIGN snapwalks kept [1-9]\d*, reused [1-9]\d*, checked [1-9]\d*, net compared [1-9]\d*, detections 0, net errors 0,.* co-op allows it True
+expect COOPSYNC wanted fast: client fast, group fast, able True, following the host True, said it can't False
+foreignpatch walk-expand-postfix MegaCrit.Sts2.Core.Combat.CombatState:IterateHookListeners
+foreignpatch walk-expand-postfix MegaCrit.Sts2.Core.Runs.RunState:IterateHookListeners
+cmd bdopt coop_checksum off
+cmd bdopt listeners off
+cooploadready 2
+waitfor run 240
+cmd bdperf checks off
+coopsync fast
+wait 5
+runstate saved
+barrier loaded
+enemyhp 999999
+barrier hp
+wait 3
+waitfor idle 600
+state t1
+barrier turn1
+play 3
+endturn
+waitfor idle 600
+state t2
+barrier turn2
+play 3
+coopsync fast
+barrier report
+foreignpatch snapwalks status
+log the host ends the fight
+waitfor nocombat 300
+wait 15
+quit

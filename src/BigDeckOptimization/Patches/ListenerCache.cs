@@ -1324,7 +1324,7 @@ public static class ListenerCache
             + $"detections {SnapshotDetections}, net errors {SnapshotNetErrors}, memos compared {SnapshotMemosCompared}, seal changes {SnapshotSealChanges} "
             + $"(RNGs not put back {SnapshotSealUnrestored}), rebuilt {SnapshotVerifier.Rebuilt}, re-checked {SnapshotVerifier.Verified}, "
             + $"re-check mismatches {SnapshotVerifier.Mismatches}, re-checks discarded {SnapshotVerifier.ReChecksDiscarded}, on {SnapshotWalksEnabled}, faulted {PatchSafety.IsFaulted(SnapshotWalksName)}, "
-            + $"co-op tag '{CoopModeTag.Suffix}'";
+            + $"co-op tag '{CoopModeTag.Suffix}', co-op allows it {CoopStateSync.MayReuse()}";
         switch (what)
         {
             case "status":
@@ -1834,7 +1834,7 @@ public static class ListenerCache
     /// <see cref="SnapshotVerifier.WalkNetFor"/> (the net's postfix in place, and no sampled live re-check possible for this
     /// snapshot: its schedule depends on timing, so a peer's re-check finding a difference the net missed would make only that
     /// peer use another snapshot). Every input is the same on every peer for the same state and the same mods and settings
-    /// (CoopModeTag tags a player whose snapshots can't reuse). Never throws.
+    /// (<see cref="CoopStateSync"/>: in co-op, only once every player's snapshots can). Never throws.
     /// </summary>
     private static bool BeginSnapshotReuse(MegaCrit.Sts2.Core.Runs.IRunState? runState)
     {
@@ -1848,7 +1848,7 @@ public static class ListenerCache
             _threwAfterReuse = false;
             if (_noSnapshotReuse > 0 || !SnapshotWalksEnabled || !SnapshotEnabled || !_safe || _suspended || !PatchSafety.ShapeRules
                 || !(_combatAugmented || _runAugmented) || _combatWalkPostfix == null || _runWalkPostfix == null
-                || !NetFor(runState))
+                || !NetFor(runState) || (runState != null && !CoopStateSync.MayReuse()))
             {
                 return false;
             }
@@ -2240,19 +2240,16 @@ public static class ListenerCache
     }
 
     /// <summary>
-    /// This player's co-op tag for the snapshot walk reuse (CoopModeTag), from the walks' per-walk decisions: "" when every walk
-    /// carrying other mods' postfixes is reused in snapshots (or none carries any: nothing to reuse anywhere); <c>+exactsnap</c>
-    /// when none of them is; <c>+exactsnap-c</c> / <c>+exactsnap-r</c> when the combat / run walk carries them but isn't reused
-    /// while the other is. Two players whose snapshots would reuse different walks carry different tags (a premise violation the
-    /// net misses would make their checksums differ at the same point every time): the game's join check keeps them apart.
+    /// Whether this player's co-op state checks can reuse the listener walks' outputs (<see cref="CoopStateSync"/>): true when
+    /// every walk carrying other mods' postfixes is reused in snapshots, or none carries any (nothing to reuse, on any player).
     /// Inputs: what <see cref="BeginSnapshotReuse"/> and <see cref="AugmentedReuse"/> read that doesn't depend on the snapshot
     /// or the moment: the switches and faults, the net in place, the walks' patches (setup), the scope check without the
     /// thread's suspension (<see cref="ScopesSafe"/> with <c>atLoad</c>), and this mod's walk postfix sorting last after another
     /// mod's on each walk (Harmony's sort, HarmonyWatch's cached verdict). Left out: the state (the Sample mode's 1,000-card gate
-    /// is the same on every peer; Mode itself is test tooling), a mid-scope declined mirror, RunVanilla. Unsure: <c>+exactsnap</c>.
+    /// is the same on every peer; Mode itself is test tooling), a mid-scope declined mirror, RunVanilla. Unsure: false.
     /// Never throws.
     /// </summary>
-    public static string SnapshotWalksTag
+    public static bool SnapshotWalksAble
     {
         get
         {
@@ -2263,22 +2260,17 @@ public static class ListenerCache
                 bool combatOthers = PatchSafety.HasOtherPatches(combatWalk), runOthers = PatchSafety.HasOtherPatches(runWalk);
                 if (!combatOthers && !runOthers)
                 {
-                    return "";
+                    return true;
                 }
-                bool on = _applied && SnapshotWalksEnabled && SnapshotEnabled && PatchSafety.ShapeRules && _combatWalkPostfix != null && _runWalkPostfix != null
+                return _applied && SnapshotWalksEnabled && SnapshotEnabled && PatchSafety.ShapeRules && _combatWalkPostfix != null && _runWalkPostfix != null
                     && SnapshotVerifier.NetApplied && !PatchSafety.IsFaulted(Name) && !PatchSafety.IsFaulted(SnapshotWalksName)
-                    && ScopesSafe(out _, out _, atLoad: true);
-                bool combatReused = on && combatOthers && PostfixLast(_combatIterate, _combatWalkPostfix!, ref _combatLast);
-                bool runReused = on && runOthers && PostfixLast(_runIterate, _runWalkPostfix!, ref _runLast);
-                bool combatExact = combatOthers && !combatReused, runExact = runOthers && !runReused;
-                return !combatExact && !runExact ? ""
-                    : !combatReused && !runReused ? CoopModeTag.ExactSnapSuffix
-                    : combatExact ? CoopModeTag.ExactSnapSuffix + "-c"
-                    : CoopModeTag.ExactSnapSuffix + "-r";
+                    && ScopesSafe(out _, out _, atLoad: true)
+                    && (!combatOthers || PostfixLast(_combatIterate, _combatWalkPostfix, ref _combatLast))
+                    && (!runOthers || PostfixLast(_runIterate, _runWalkPostfix, ref _runLast));
             }
             catch
             {
-                return CoopModeTag.ExactSnapSuffix;
+                return false;
             }
         }
     }
@@ -4914,7 +4906,7 @@ public static class ListenerCache
         _kept?.Clear();
         _augmented?.Clear();
         Log.Error($"[{ModEntry.Id}] {Name} disabled after exception, falling back to vanilla: {e}");
-        // Snapshots can no longer reuse walk outputs here: the co-op join list says so (SnapshotWalksTag).
-        CoopModeTag.Refresh();
+        // Snapshots can no longer reuse walk outputs here: in co-op, nobody's may.
+        CoopStateSync.Changed();
     }
 }

@@ -29,7 +29,7 @@
   "kept_snapwalks": "Bleibt aktiv mit {mods}. Bei der Zustandsprüfung nach jeder Aktion werden ihre Ergänzungen der Listen dessen, was auf einen Effekt reagiert, einmal pro Prüfung statt für jede Karte ermittelt und vor der Verwendung mit denen des Spiels verglichen. Das Spiel selbst wird nicht verändert.",
   "kept_sortwalks": "Bleibt aktiv mit {mods}. Beim Sortieren der Karten vor dem Mischen werden ihre Ergänzungen der Listen dessen, was auf einen Effekt reagiert, einmal pro Sortierung statt für jede Karte ermittelt und dabei mit denen des Spiels abgeglichen. Die Reihenfolge bleibt gleich.",
   "coop_checksum.title": "Koop-Zustandsprüfung",
-  "coop_checksum.desc": "Schnellere Zustandsprüfung nach jeder Aktion im Koop, in neueren Spielversionen auch solo (der größte Koop-Lag bei riesigen Decks). Mit Mods, die die Listen dessen ergänzen, was auf Effekte reagiert, können Koop-Spieler einander nur beitreten, wenn diese Option bei allen gleich eingestellt ist.",
+  "coop_checksum.desc": "Schnellere Zustandsprüfung nach jeder Aktion im Koop, in neueren Spielversionen auch solo (der größte Koop-Lag bei riesigen Decks). Im Koop gilt neben Mods, die die Listen dessen ergänzen, was auf Effekte reagiert, die Einstellung des Hosts für alle Spieler.",
   "combat_refresh.title": "Kampf-Aktualisierung",
   "combat_refresh.desc": "Schnellere Aktualisierung von Karten und Oberfläche nach jeder Aktion im Kampf.",
   "hook_filter.title": "Leere Hooks überspringen",
@@ -74,7 +74,6 @@
   "card_type_line.desc": "Mit BaseLib: zeigt die Typzeile jeder Karte an, ohne alle Karten im Kampf nach Mods zu durchsuchen, die sie ändern, solange kein installierter Mod das tut (Nachziehstapel scrollen, Hand aktualisieren). Gleicher Text.",
   "join.off_you": "Big Deck Optimization ist bei dir ausgeschaltet, beim Host aber eingeschaltet. Alle Spieler müssen es eingeschaltet haben, oder alle ausgeschaltet: Schalte es ein (in seinen Einstellungen oder mit bdopt on in der Konsole; starte das Spiel neu, falls es danach fragt) oder bitte den Host, es auszuschalten, und tritt dann erneut bei.",
   "join.on_you": "Big Deck Optimization ist bei dir eingeschaltet, beim Host aber ausgeschaltet. Alle Spieler müssen es eingeschaltet haben, oder alle ausgeschaltet: Schalte es aus (in seinen Einstellungen oder mit bdopt off in der Konsole) oder bitte den Host, es einzuschalten, und tritt dann erneut bei.",
-  "join.exactsnap": "Die Option „Koop-Zustandsprüfung“ von Big Deck Optimization ist nicht so eingestellt wie beim Host (neben Mods wie RitsuLib bestimmt sie, wie diese Prüfung arbeitet): Stelle sie gleich ein und tritt dann erneut bei. Ist sie das schon, lade dieselben Mods in derselben Reihenfolge wie der Host und starte das Spiel neu.",
   "join.version": "Alle Spieler brauchen dieselbe Version von Big Deck Optimization (deine: {yours}, die des Hosts: {theirs}).",
-  "join.must_match": "Was bei allen Spielern für Big Deck Optimization gleich sein muss: der Mod ein- oder ausgeschaltet, seine Version und, neben Mods wie RitsuLib, seine Option „Koop-Zustandsprüfung“. Seine anderen Einstellungen dürfen abweichen (der schnelle Kampfbeginn ist im Koop ohnehin bei allen Spielern aktiv)."
+  "join.must_match": "Was bei allen Spielern für Big Deck Optimization gleich sein muss: der Mod ein- oder ausgeschaltet und seine Version. Seine anderen Einstellungen dürfen abweichen (der schnelle Kampfbeginn ist im Koop ohnehin bei allen Spielern aktiv)."
 }

@@ -32,6 +32,8 @@ public static class ModEntry
         (HookFilter.Name, HookFilter.Apply),
         (ExtraScopes.Name, ExtraScopes.Apply),
         (SnapshotVerifier.Name, SnapshotVerifier.Apply),
+        // After what it asks (ListenerCache, HarmonyWatch): co-op players' state checks work the same way.
+        (CoopStateSync.Name, CoopStateSync.Apply),
         (IdleButtonInput.Name, IdleButtonInput.Apply),
         (GridSortCache.Name, GridSortCache.Apply),
         (EnchantmentTabReuse.Name, EnchantmentTabReuse.Apply),

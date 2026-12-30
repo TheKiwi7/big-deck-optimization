@@ -76,6 +76,10 @@
             @{ Name = 'coop-foreign'; Script = 'parcoop.ps1'; Args = @('-Names', 'coop-foreign', '-GameDir', '{copy}', '-Jobs', '3') }
             # audit-coopdeath: peers only (its players' actions interleave, RELEASE.md), added 2026-11-21.
             @{ Name = 'coop-misc'; Script = 'parcoop.ps1'; Args = @('-Names', 'audit-cooptoggle,coopinstant,effects-coop,audit-coopdeath', '-GameDir', '{copy}') }
+            # Players' state checks all work the host's way (CoopStateSync, v1.3.5): options off on one side, a player who can't, both
+            # in the middle of a run; then through a co-op save loaded again.
+            @{ Name = 'coop-sync'; Script = 'parcoop.ps1'; Args = @('-Names', 'coopsync-follow,coopsync-hostoff,coopsync-cannot,coopsync-midrun,coopsync-hostmid', '-GameDir', '{copy}', '-Jobs', '2') }
+            @{ Script = 'coop-load.ps1'; Args = @('-GameDir', '{copy}'); Closing = '^coop-load done: ' }
         ) }
         # Alone: coop-modetag uses the game's own port (slot 70), started-off-nomenu sets the copy's menu DLL aside.
         @{ Name = 'coop-alone'; Mode = 'Exclusive'; Steps = @(
@@ -86,6 +90,9 @@
         @{ Name = 'coop4-pub'; Mode = 'Parallel'; Copies = @('pub'); Steps = @(
             @{ Name = 'coop4'; Script = 'coop4.ps1'; Args = @('-Name', 'coop4', '-GameDir', '{copy}') }
             @{ Name = 'coop4leak'; Script = 'coop4.ps1'; Args = @('-Name', 'coop4leak', '-GameDir', '{copy}') }
+        ) }
+        @{ Name = 'coop4-sync'; Mode = 'Both'; Steps = @(
+            @{ Name = 'coopsync4'; Script = 'coop4.ps1'; Args = @('-Name', 'coopsync4', '-GameDir', '{copy}') }
         ) }
         @{ Name = 'coop4-beta'; Mode = 'Parallel'; Copies = @('beta'); Steps = @(
             @{ Name = 'coop4'; Script = 'coop4.ps1'; Args = @('-Name', 'coop4', '-GameDir', '{copy}') }

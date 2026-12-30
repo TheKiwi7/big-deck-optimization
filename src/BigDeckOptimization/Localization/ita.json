@@ -29,7 +29,7 @@
   "kept_snapwalks": "Resta attiva con {mods}. Nella verifica dello stato dopo ogni azione, le loro aggiunte agli elenchi di ciò che reagisce a un effetto vengono calcolate una volta per verifica invece che per ogni carta, poi confrontate con quelle del gioco prima di usarla. Il gioco in sé non cambia.",
   "kept_sortwalks": "Resta attiva con {mods}. Per ordinare le carte prima di mescolarle, le loro aggiunte agli elenchi di ciò che reagisce a un effetto vengono calcolate una volta per ordinamento invece che per ogni carta, e confrontate strada facendo con quelle del gioco. L'ordine è lo stesso.",
   "coop_checksum.title": "Verifica dello stato in co-op",
-  "coop_checksum.desc": "Verifica dello stato più rapida dopo ogni azione in co-op, e anche in solitario nelle versioni più recenti del gioco (il lag più grande del co-op con mazzi enormi). Con mod che aggiungono elementi agli elenchi di ciò che reagisce agli effetti, i giocatori in co-op possono unirsi tra loro solo se tutti hanno questa opzione impostata allo stesso modo.",
+  "coop_checksum.desc": "Verifica dello stato più rapida dopo ogni azione in co-op, e anche in solitario nelle versioni più recenti del gioco (il lag più grande del co-op con mazzi enormi). In co-op, con mod che aggiungono elementi agli elenchi di ciò che reagisce agli effetti, vale per tutti i giocatori l'impostazione dell'host.",
   "combat_refresh.title": "Aggiornamento in combattimento",
   "combat_refresh.desc": "Aggiornamento più rapido delle carte e dell'interfaccia dopo ogni azione in combattimento.",
   "hook_filter.title": "Salta gli hook vuoti",
@@ -74,7 +74,6 @@
   "card_type_line.desc": "Con BaseLib: mostra la riga del tipo di ogni carta senza cercare tra tutte le carte del combattimento mod che la modificano, finché nessuna mod installata lo fa (scorrimento della pila di pesca, aggiornamento della mano). Stesso testo.",
   "join.off_you": "Big Deck Optimization è disattivata per te ma attiva per l'host. Tutti i giocatori devono averla attiva, o tutti disattivata: attivala (nelle sue impostazioni, o con bdopt on nella console; riavvia il gioco se lo chiede), oppure chiedi all'host di disattivarla, poi unisciti di nuovo.",
   "join.on_you": "Big Deck Optimization è attiva per te ma disattivata per l'host. Tutti i giocatori devono averla attiva, o tutti disattivata: disattivala (nelle sue impostazioni, o con bdopt off nella console), oppure chiedi all'host di attivarla, poi unisciti di nuovo.",
-  "join.exactsnap": "L'opzione «Verifica dello stato in co-op» di Big Deck Optimization non è impostata come quella dell'host (insieme a mod come RitsuLib, decide come funziona questa verifica): impostala allo stesso modo, poi unisciti di nuovo. Se lo è già, carica le stesse mod nello stesso ordine dell'host e riavvia il gioco.",
   "join.version": "Tutti i giocatori devono avere la stessa versione di Big Deck Optimization (la tua: {yours}, quella dell'host: {theirs}).",
-  "join.must_match": "Cosa deve essere uguale per tutti i giocatori in Big Deck Optimization: la mod attiva o disattivata, la sua versione e, insieme a mod come RitsuLib, la sua opzione «Verifica dello stato in co-op». Le altre impostazioni possono essere diverse (l'inizio combattimento rapido è comunque attivo per tutti in co-op)."
+  "join.must_match": "Cosa deve essere uguale per tutti i giocatori in Big Deck Optimization: la mod attiva o disattivata, e la sua versione. Le altre impostazioni possono essere diverse (l'inizio combattimento rapido è comunque attivo per tutti in co-op)."
 }

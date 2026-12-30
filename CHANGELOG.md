@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.5
+
+- Co-op: the mod no longer adds "+exactsnap" to its version number, and players no longer need its "Co-op state check" option set the same way to join each other. With another mod that changes the same part of the game (RitsuLib 0.6.28 for example), some players saw their own version listed as different and couldn't tell why. Now the host's setting is used for everyone during the game, automatically; your own settings aren't changed.
+- If one player's game can't use the fast state check (its mods loaded in another order, for example), everyone uses the normal one for that game instead of being refused.
+- When the mod is turned off for a player, its version now reads "v1.3.5 (mod off)" instead of "v1.3.5+off". Every player must still have it on, or every player off.
+- Every player needs v1.3.5 to play together, as with every update.
+
 ## v1.3.4
 
 - Works with BetterSpire2 1.83.15 (released 2026-12-29). With it, the speed-up of BetterSpire2's incoming damage preview, which is recalculated several times a second during fights, would otherwise have turned itself off (the preview was simply slower with huge decks, never wrong). If you don't use BetterSpire2, nothing changes.
