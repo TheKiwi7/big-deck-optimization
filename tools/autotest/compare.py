@@ -1,6 +1,6 @@
 """A/B comparison of two AutoTest logs (same script, one option differing).
 
-    python -I tools/autotest/compare.py results/<a>.log results/<b>.log [--no-times] [--lines-only]
+    python -I tools/autotest/compare.py results/<a>.log results/<b>.log [--no-times] [--lines-only] [--prefix | --both-vanilla]
 
 Checks that the CHECKSUM, STATE and CARDPLAY lines match line for line (values only, not timings): a mismatch shows the
 first line that differs, and which values in it. Then each log's problems (judge.py: a failed line, a session cut short,
@@ -31,6 +31,8 @@ Verdict (last word of its line, exit code 0 only for IDENTICAL and SKIPPED):
                 of the shorter log must be the longer's first ones,
                 and a problem both logs have alike (the same text, numbers aside: the game's own failure, mod off on both
                 sides) is listed, not counted.
+--both-vanilla: two vanilla sessions of one scenario, the kept baseline and the one made anew (vanillacheck.ps1 -Fresh): each
+                must be one (its BDVANILLA line), a log that isn't is a problem.
 """
 import os
 import re
@@ -107,7 +109,7 @@ def shared_problem_key(text):
     return re.sub(r'\d+', 'N', text.split(': ', 1)[-1])
 
 
-def main(a_path, b_path, times=True, lines_only=False, prefix=False):
+def main(a_path, b_path, times=True, lines_only=False, prefix=False, both_vanilla=False):
     for path in (a_path, b_path):
         if not os.path.exists(path):
             print(f'no log {path}')
@@ -151,8 +153,13 @@ def main(a_path, b_path, times=True, lines_only=False, prefix=False):
         problems += 1
         if problems <= 8:
             print(f'problem in B: game error only (or {count} times vs {a_errors.get(text, 0)}) with B: {text}')
+    if both_vanilla:
+        for name, path in (('A', a_path), ('B', b_path)):
+            if not judge.is_vanilla(path):
+                problems += 1
+                print(f'problem in {name}: not a vanilla session (no BDVANILLA line), --both-vanilla compares two')
     # B is the side under test: launched vanilla it compares the game with itself.
-    if judge.is_vanilla(b_path):
+    elif judge.is_vanilla(b_path):
         problems += 1
         print('problem in B: a vanilla reference session (its BDVANILLA line, --bdvanilla): the side under test ran without the mod')
     judged = {name: judge.judge(path) for name, path in (('A', a_path), ('B', b_path))}
@@ -202,4 +209,5 @@ def main(a_path, b_path, times=True, lines_only=False, prefix=False):
 if __name__ == '__main__':
     # Under python -I stdout is the ANSI code page (PYTHONIOENCODING ignored): a log's character it lacks must not crash the report.
     sys.stdout.reconfigure(errors='backslashreplace')
-    sys.exit(main(sys.argv[1], sys.argv[2], '--no-times' not in sys.argv, '--lines-only' in sys.argv, '--prefix' in sys.argv))
+    sys.exit(main(sys.argv[1], sys.argv[2], '--no-times' not in sys.argv, '--lines-only' in sys.argv, '--prefix' in sys.argv,
+                  '--both-vanilla' in sys.argv))

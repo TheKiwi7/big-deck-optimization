@@ -15,7 +15,9 @@
 # -AloneNames a,b: those of the list that are vanilla mod-off sides (Test-BaselineJob) whose baseline is missing (all of them without
 # -UseBaselines) are made first, one at a time (-Jobs 1), then the rest runs as usual: the 8,400-card mod-off sides take 20-40 min
 # and timed out beside other sessions. Kept as baselines, so every later series reads them. Not with -Rendered or -PatchedOff.
-param([Parameter(Mandatory)][string[]]$Names, [string]$GameDir = "", [int]$Jobs = 0, [int]$TimeoutSec = 900, [int]$StallSec = 240, [switch]$Rendered, [switch]$UseBaselines, [switch]$Instant, [switch]$PatchedOff, [string[]]$AloneNames = @())
+# -VanillaOnly (battery.ps1 -Vanilla): of the list, only the vanilla mod-off sides whose baseline is missing, kept for the series that
+# read them with -UseBaselines; nothing compared.
+param([Parameter(Mandatory)][string[]]$Names, [string]$GameDir = "", [int]$Jobs = 0, [int]$TimeoutSec = 900, [int]$StallSec = 240, [switch]$Rendered, [switch]$UseBaselines, [switch]$Instant, [switch]$PatchedOff, [string[]]$AloneNames = @(), [switch]$VanillaOnly)
 $Names = @($Names | ForEach-Object { $_ -split "," } | Where-Object { $_ })  # "-Names a,b" through powershell -File is one string
 $AloneNames = @($AloneNames | ForEach-Object { $_ -split "," } | Where-Object { $_ })
 $copy = $GameDir
@@ -36,6 +38,13 @@ $list = foreach ($name in $Names) {
         [IO.File]::WriteAllText($script, ((@("speed instant") + $text) -join "`n") + "`n")
     }
     [pscustomobject]@{ Name = $name; Script = $script; Log = Join-Path $out "$name.log"; PatchedOff = [bool]($PatchedOff -and $name -match '-off(\d*$|-)') }
+}
+if ($VanillaOnly) {
+    if ($Rendered -or $PatchedOff) { throw "-VanillaOnly makes baselines: not with -Rendered or -PatchedOff" }
+    $UseBaselines = [switch]$true
+    $list = @($list | Where-Object { Test-BaselineJob $_ })
+    $Names = @($list | ForEach-Object { $_.Name })
+    if (-not $list.Count) { Write-Output "no vanilla mod-off side in this list"; Write-Output "done in 0 s, 0 problem(s), logs in $out"; exit 0 }
 }
 # Invoke-Sessions starts the longest first from their last lengths; those it knows nothing of first, mod-off sessions first among
 # them (the longest by far at these deck sizes): shorter ones fill the free slots instead of one starting last.
@@ -83,6 +92,10 @@ function Compare-Pair([string]$reference, [string]$tested) {
     Write-Output ("{0} vs {1}: {2} / {3}" -f $reference, $tested, ($cmp | Where-Object { $_ -match "^checked lines" }), $verdict)
     if (-not $same) { $script:bad++; $cmp | Where-Object { $_ -match "^\s+(#|A:|B:|differs:)|^problem in" } | Select-Object -First 8 | ForEach-Object { Write-Output "  $_" } }
     $cmp | Where-Object { $_ -match "^(errors only|expected in|tolerated in)" } | ForEach-Object { Write-Output "  $_" }
+}
+if ($VanillaOnly) {
+    Write-Output ("done in {0:F0} s, {1} problem(s), logs in {2}" -f ((Get-Date) - $started).TotalSeconds, $bad, $out)
+    exit $(if ($bad) { 1 } else { 0 })
 }
 $compared = [Collections.Generic.HashSet[string]]::new()
 foreach ($name in $Names | Where-Object { $_ -match '-off$' }) {

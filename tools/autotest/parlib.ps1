@@ -1001,6 +1001,18 @@ function Read-Durations([string]$file) {
     $map
 }
 
+# The lengths the other game versions' durations.tsv give (the last written wins): for a key this version has none of. A new
+# version knows no length at all: all its sessions counted as the longest, and on 2026-12-12 (v0.115.0's first battery) they held
+# the pool for 38 min before pile-cards-off, the longest session of the battery, could start on the other copy.
+function Read-OtherDurations([string]$file) {
+    $map = @{}
+    $own = [IO.Path]::GetFullPath($file)
+    $files = @(Get-ChildItem $Results -Directory -Filter "v*" -ErrorAction SilentlyContinue | ForEach-Object { Join-Path $_.FullName $DurationsFileName } |
+        Where-Object { (Test-Path $_) -and [IO.Path]::GetFullPath($_) -ne $own } | Sort-Object { (Get-Item $_).LastWriteTimeUtc })
+    foreach ($other in $files) { $lengths = Read-Durations $other; foreach ($key in $lengths.Keys) { $map[$key] = $lengths[$key] } }
+    $map
+}
+
 # Merges $new (key -> seconds) into the file, under a lock (every series of a version writes it).
 function Save-Durations([string]$file, [hashtable]$new) {
     if (-not $new.Count) { return }
@@ -1064,7 +1076,8 @@ function Get-ScenarioTimeout([string]$script) {
 # free slot, its -Jobs not reached): a series finding a free slot leaves it to another whose next session is longer (equal: the
 # file name first), so the longest sessions of every series start first, as within one series. A file not held open is a series
 # that ended (deleted on the way); one not rewritten for 15 s is ignored (a series busy elsewhere never holds the others up).
-# Unknown lengths count as the longest ($UnknownLength): a new scenario or chunk starts early, as before this order existed.
+# Unknown lengths (on every version: Read-OtherDurations) count as the longest ($UnknownLength): a new scenario or chunk starts
+# early, as before this order existed.
 $UnknownLength = 1e9
 function Get-OtherSeriesHeads([string]$queueDir, [string]$mine) {
     foreach ($file in @(Get-ChildItem $queueDir -Filter *.queue -File -ErrorAction SilentlyContinue)) {
@@ -1084,8 +1097,8 @@ function Get-OtherSeriesHeads([string]$queueDir, [string]$mine) {
 }
 
 # Jobs: objects with Name, Script (scenario path), Log. Runs at most $MaxJobs at once, in the solo slots every series shares
-# ($SlotPool): the longest first (durations.tsv, else the job's last log when it ran this script; unknown ones first, in the order
-# given), and a free slot goes to whichever series has the longest session waiting (Get-OtherSeriesHeads). A slot this series
+# ($SlotPool): the longest first (durations.tsv, else the job's last log when it ran this script, else another version's
+# durations.tsv; unknown ones first, in the order given), and a free slot goes to whichever series has the longest session waiting (Get-OtherSeriesHeads). A slot this series
 # isn't using goes back at once. A session is closed when it passes $TimeoutSec (-ScenarioTimeouts: or its script's own 'timeout'
 # line plus 120 s, whichever is longer), or when its log stays silent for $StallSec. Returns one result per job: Name, State (done,
 # cached, TIMEOUT, STALLED, FROZEN, CRASHED), Seconds, Failed (its problems: judge.py's, a test mod not loaded, an earlier session
@@ -1104,12 +1117,14 @@ function Invoke-Sessions($Jobs, [string]$GameDir, [int]$MaxJobs = 8, [int]$Timeo
     $baselineDir = Join-Path $BaselineRoot (Get-GameTag $GameDir)
     $durationFile = Join-Path (Get-VersionDir $GameDir) $DurationsFileName
     $durations = Read-Durations $durationFile
+    $otherDurations = Read-OtherDurations $durationFile
     # A job's expected seconds (kept on the job), $UnknownLength when nothing says.
     $lengthOf = {
         param($job)
         if (-not $job.PSObject.Properties["ExpectedSec"]) {
             $key = Get-DurationKey $job $Rendered.IsPresent
             $seconds = if ($durations.ContainsKey($key)) { $durations[$key] } else { Get-LogDuration $job.Log $job.Script }
+            if ($null -eq $seconds -and $otherDurations.ContainsKey($key)) { $seconds = $otherDurations[$key] }
             # A scenario edited since its last log counts as unknown (new): it starts first, so a drifted test fails in minutes.
             if ($null -ne $seconds -and (Test-ScenarioChanged $job)) { $seconds = $null }
             $job | Add-Member -NotePropertyName ExpectedSec -NotePropertyValue $(if ($null -ne $seconds) { [double]$seconds } else { $UnknownLength }) -Force

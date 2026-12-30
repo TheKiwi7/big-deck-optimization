@@ -11,7 +11,8 @@
 # this mod's patches (parlib.ps1's Get-BaselineKey): it is reused from results/baselines/<version>/ when the same key holds (the
 # solo steps and parsweep-all keep them as they run) and made, then kept, when it does not. The patched-off side (every patch
 # installed, then 'bdopt off') always runs: it is the side under test. -Fresh: every session runs, vanilla ones included (once per
-# release and version, the battery's -Fresh passes it).
+# release and version, batteries\release.psd1 passes it): a scenario's vanilla log already kept under the same key must then equal
+# the new one, the check of what the battery's other steps read from the baselines.
 # -Names: solo mod-off scenarios (their first console command 'cmd bdopt off'). -PrefixNames: those the game itself may not finish
 # mod off: compared up to what both sessions reached, a failure both share listed, not counted (compare.py --prefix), a session
 # that timed out or stalled accepted. None by default: outside-2k-off, which needed it on v0.113 (its rest site's clone makes
@@ -40,6 +41,17 @@ $list = foreach ($name in $Names) {
     if (-not (Test-BaselineJob $vanilla)) { throw "$name is not a solo mod-off scenario (its name says off, its first console command is 'cmd bdopt off')" }
     $vanilla
     [pscustomobject]@{ Name = "$name-patched"; Script = $script; Log = Join-Path $out "$name-patched.log"; PatchedOff = $true }
+}
+# -Fresh: the logs kept under the keys of these scenarios, set aside before the new ones replace them.
+$kept = @{}
+if ($Fresh) {
+    foreach ($job in @($list | Where-Object { Test-BaselineJob $_ })) {
+        $baseline = Join-Path (Join-Path $BaselineRoot (Get-GameTag $GameDir)) "$($job.Name)-$(Get-BaselineKey $GameDir $job.Script).log"
+        $aside = Join-Path $out "$($job.Name)-kept.log"
+        Remove-Item $aside -Force -ErrorAction SilentlyContinue
+        if (Test-Path $baseline) { Copy-Item $baseline $aside -Force; $kept[$job.Name] = $aside }
+        else { Write-Output "$($job.Name): no vanilla log kept under this key, nothing to compare the new one with" }
+    }
 }
 # A vanilla log is read from the baselines unless -Fresh, and a fresh one is kept as a baseline as any other (Invoke-Sessions);
 # the patched-off jobs are never baseline jobs (Test-BaselineJob), so they always run.
@@ -70,6 +82,13 @@ foreach ($name in $Names) {
     Write-Output ("{0} vanilla vs patched-off: {1} / {2}" -f $name, ($cmp | Where-Object { $_ -match "^checked lines" }), $verdict)
     if (-not $same) { $bad++; $cmp | Where-Object { $_ -match "^\s+(#|A:|B:|differs:)|^problem in" } | Select-Object -First 8 | ForEach-Object { Write-Output "  $_" } }
     $cmp | Where-Object { $_ -match "^(errors only|expected in|on both sides|\s+DIFFERENT LENGTHS)" } | ForEach-Object { Write-Output "  $_" }
+}
+foreach ($name in $kept.Keys) {
+    $cmp = @(& python -I (Join-Path $PSScriptRoot "compare.py") $kept[$name] (Join-Path $out "$name-vanilla.log") --no-times --both-vanilla)
+    $same = $LASTEXITCODE -eq 0
+    $verdict = $cmp | Where-Object { $_ -match "^(IDENTICAL|SKIPPED|DIFFERENT|NOT COMPARED|PROBLEMS)$" }
+    Write-Output ("{0} vanilla kept vs made anew: {1} / {2}" -f $name, ($cmp | Where-Object { $_ -match "^checked lines" }), $verdict)
+    if (-not $same) { $bad++; $cmp | Where-Object { $_ -match "^\s+(#|A:|B:|differs:)|^problem in" } | Select-Object -First 8 | ForEach-Object { Write-Output "  $_" } }
 }
 if ($SweepKind -ne "none") {
     # The mod-off parts vanilla ("off" side), the same parts patched-off ("on" side): sweepreport.py's verdict, its exit code.

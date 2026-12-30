@@ -25,11 +25,12 @@
 # never kept. The explicit mod-off scenarios (coopoff, coopleakoff, outside-coopoff...) still run patched-off, never cached.
 # -OffJobs: at most that many mod-off pairs at once (default -Jobs), mod-on pairs filling the other slots: '-OffJobs 1 -Jobs 3'
 # runs a 1,900-card mod-off pair, which must not be slowed past the network timeout, beside two mod-on pairs.
+# -VanillaOnly (battery.ps1 -Vanilla; with -OnOff): only the vanilla twins whose baseline is missing, kept for -UseBaselines.
 # -FrameLimitMs: each peer's longest frame (CombatStartTimer's 'longest frames' at each combat start, where a mod-off co-op pair
 # freezes) and the host's highest ping (NetQualityTracker, every 20 s) are printed per pair, and one at or above it is a problem
 # (NETWORK MARGIN): the game drops a peer silent for 20 s (ENet's timeout), half of it by default. A pair cut short by a
 # disconnect fails anyway; this says when one came near, or which pair may not run beside others.
-param([Parameter(Mandatory)][string[]]$Names, [string]$GameDir = "", [int]$Jobs = 6, [int]$OffJobs = 0, [int]$TimeoutSec = 900, [int]$StallSec = 240, [switch]$Plain, [switch]$Instant, [switch]$OnOff, [string[]]$OnOffNames = @(), [switch]$UseBaselines, [switch]$PatchedOff, [int]$FrameLimitMs = 10000)
+param([Parameter(Mandatory)][string[]]$Names, [string]$GameDir = "", [int]$Jobs = 6, [int]$OffJobs = 0, [int]$TimeoutSec = 900, [int]$StallSec = 240, [switch]$Plain, [switch]$Instant, [switch]$OnOff, [string[]]$OnOffNames = @(), [switch]$UseBaselines, [switch]$PatchedOff, [int]$FrameLimitMs = 10000, [switch]$VanillaOnly)
 if ($OffJobs -le 0) { $OffJobs = $Jobs }
 $Names = @($Names | ForEach-Object { $_ -split "," } | Where-Object { $_ })
 $OnOffNames = @($OnOffNames | ForEach-Object { $_ -split "," } | Where-Object { $_ })
@@ -39,6 +40,10 @@ $copy = $GameDir
 trap { Write-RunnerError $_; exit 1 }
 # A name -OnOffNames lists that -Names doesn't would make no twin and say nothing: a typo, refused.
 foreach ($n in $OnOffNames) { if ($Names -notcontains $n) { throw "-OnOffNames ${n}: not in -Names" } }
+if ($VanillaOnly) {
+    if (-not $OnOff -or $PatchedOff) { throw "-VanillaOnly makes -OnOff's vanilla twins: with -OnOff, not with -PatchedOff" }
+    $UseBaselines = [switch]$true
+}
 if ($OnOffNames.Count -and -not $OnOff) { throw "-OnOffNames without -OnOff: no twin would run" }
 $GameDir = Resolve-GameCopy $copy
 $out = Get-VersionDir $GameDir
@@ -113,6 +118,7 @@ $groups = @(foreach ($name in $Names) {
         [pscustomobject]@{ Name = $groupName; Scripts = $scripts; Port = 0; HostLog = Join-Path $out "$groupName-host.log"; ClientLog = Join-Path $out "$groupName-client.log"; Vanilla = ($twin -and -not $PatchedOff) }
     }
 })
+if ($VanillaOnly) { $groups = @($groups | Where-Object { $_.Vanilla }) }
 $modOffSide = '(-autooff|off|van|vanilla)$'
 $done = [Collections.Generic.List[object]]::new()
 # A vanilla twin kept from an earlier series with the same key (-UseBaselines): its logs copied, not run.
@@ -126,10 +132,12 @@ foreach ($group in $groups | Where-Object { $_.Vanilla }) {
 # first among them (several times longer than the mod-on ones: a long one starting last would set the series' length).
 $durationFile = Join-Path $out $DurationsFileName
 $durations = Read-Durations $durationFile
+$otherDurations = Read-OtherDurations $durationFile
 $index = 0
 $ranked = foreach ($group in @($groups | Where-Object { $_.Name -match $modOffSide }) + @($groups | Where-Object { $_.Name -notmatch $modOffSide })) {
     $key = Get-DurationKey ([pscustomobject]@{ Name = "coop:$($group.Name)"; Script = $group.Scripts["host"] }) $false
     $seconds = if ($durations.ContainsKey($key)) { $durations[$key] } else { Get-LogDuration $group.HostLog $group.Scripts["host"] }
+    if ($null -eq $seconds -and $otherDurations.ContainsKey($key)) { $seconds = $otherDurations[$key] }
     $group | Add-Member -NotePropertyName DurationKey -NotePropertyValue $key
     [pscustomobject]@{ Group = $group; Length = $(if ($null -ne $seconds) { [double]$seconds } else { $UnknownLength }); Index = $index++ }
 }
@@ -164,11 +172,15 @@ function Start-Peer($group, [string]$role, [string[]]$mode) {
 $started = Get-Date
 $running = @{}
 $realAppData = $env:APPDATA
-# Slots 40 and up, each held for the whole series (Lock-Slot): a slot another series holds is skipped.
+# Slots 40 to 48 (49-52 are coop4.ps1's; more only for a larger -Jobs), each held for the whole series (Lock-Slot): a slot another
+# series holds is skipped, at most -Jobs pairs of this one at once. Both copies' series side by side (the release battery): limited to
+# the first -Jobs slots, the second one waited for the first to end.
+$slotCount = [Math]::Max($Jobs, 9)
 $locked = [Collections.Generic.HashSet[int]]::new()
 try {
     while ($waiting.Count -gt 0 -or $running.Count -gt 0) {
-        foreach ($slot in 0..($Jobs - 1)) {
+        foreach ($slot in 0..($slotCount - 1)) {
+            if ($running.Count -ge $Jobs) { break }
             if ($running.ContainsKey($slot) -or $waiting.Count -eq 0) { continue }
             # The first waiting pair this slot may take: a mod-off one only while fewer than -OffJobs run.
             $offRunning = @($running.Values | Where-Object { $_.Group.Name -match $modOffSide }).Count

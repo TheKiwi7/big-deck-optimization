@@ -5,13 +5,14 @@
 # them all). The long mod-off parts of one kind no longer wait for the end of another kind: the sweeps end about when the longest
 # kind would alone. Other series may run at the same time on the same pool (par.ps1 on each copy: a battery's solo block).
 #   powershell -ExecutionPolicy Bypass -File tools/autotest/parsweep-all.ps1 -GameDir C:\Games\StS2-public-0.111.1,C:\Games\StS2-beta-0.115.0 [-Kinds cards,relics,potions,encounters,powers] [-Jobs 14] [-Speed instant|fast] [-ItemTimeout 45] [-TimeoutSec 2700] [-UseBaselines]
+# -VanillaOnly: parsweep.ps1's (only the mod-off parts missing from the baselines, nothing compared).
 # -Jobs: each kind's own cap (default: the whole pool). Each kind's whole output: results/<game version>/parsweep-<kind>.out (its
 # report: report-<kind>.md). Exit code 1 when any kind found a problem (its parsweep.ps1's exit code), or didn't end.
 # -TimeoutSec: per session, longer than parsweep.ps1's own default (1800): five series at once load the PC, and a mod-off part
 # runs slower beside the others' sessions.
 # Stopped from outside: the parsweep.ps1 already started go on to their end (headless, nothing on screen, each with its own
 # timeouts), their games closed by their own cleanup; this script only waits for them.
-param([string[]]$GameDir = @(), [string[]]$Kinds = @("encounters", "powers", "relics", "cards", "potions"), [int]$Jobs = 0, [ValidateSet("instant", "fast")][string]$Speed = "instant", [int]$ItemTimeout = 45, [int]$TimeoutSec = 2700, [int]$StallSec = 300, [switch]$UseBaselines)
+param([string[]]$GameDir = @(), [string[]]$Kinds = @("encounters", "powers", "relics", "cards", "potions"), [int]$Jobs = 0, [ValidateSet("instant", "fast")][string]$Speed = "instant", [int]$ItemTimeout = 45, [int]$TimeoutSec = 2700, [int]$StallSec = 300, [switch]$UseBaselines, [switch]$VanillaOnly)
 $Kinds = @($Kinds | ForEach-Object { $_ -split "," } | Where-Object { $_ } | Select-Object -Unique)  # "-Kinds a,b" through powershell -File is one string
 $known = @("cards", "relics", "potions", "encounters", "powers")
 $unknown = @($Kinds | Where-Object { $known -notcontains $_ })
@@ -26,7 +27,7 @@ $copies = @($copies | ForEach-Object { Resolve-GameCopy $_ })
 if (@($copies | Select-Object -Unique).Count -ne $copies.Count) { throw "-GameDir names a copy twice" }
 $out = Get-VersionDir $copies[0]
 $started = Get-Date
-$children = foreach ($copy in $copies) {
+$children = @(foreach ($copy in $copies) {
     $tag = Get-GameTag $copy
     $versionDir = Get-VersionDir $copy
     foreach ($kind in $Kinds) {
@@ -35,6 +36,7 @@ $children = foreach ($copy in $copies) {
         $arguments = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$(Join-Path $PSScriptRoot 'parsweep.ps1')`"", "-Kind", $kind, "-GameDir", "`"$copy`"",
             "-Jobs", $Jobs, "-Speed", $Speed, "-ItemTimeout", $ItemTimeout, "-TimeoutSec", $TimeoutSec, "-StallSec", $StallSec)
         if ($UseBaselines) { $arguments += "-UseBaselines" }
+        if ($VanillaOnly) { $arguments += "-VanillaOnly" }
         $p = Start-Process -FilePath "powershell" -ArgumentList $arguments -PassThru -WindowStyle Hidden -RedirectStandardOutput $log -RedirectStandardError $err
         [void]$p.Handle # or its exit code is lost
         Write-Host "started $tag $kind (process $($p.Id)): $log"
@@ -42,7 +44,7 @@ $children = foreach ($copy in $copies) {
         # Each starts by making or checking the copy's test mods under one lock, then its item count: a few seconds apart.
         Start-Sleep 5
     }
-}
+})
 while (@($children | Where-Object { -not $_.Process.HasExited }).Count) { Start-Sleep 10 }
 $bad = 0
 foreach ($child in $children) {

@@ -16,6 +16,17 @@
     Blocks = @(
         # Solo sessions: the par lists of both copies and the sweeps of both copies (one parsweep-all -GameDir pub,beta), in one pool.
         @{ Name = 'solo'; Mode = 'Parallel'; Steps = @(
+            # Declared first: its sessions, the longest, wait in the queue before the other steps fill the pool (declared later, they
+            # started 5 min in on 2026-12-29).
+            # The 8,400-card ones (RELEASE.md, "Deck size"): once per release, on one version (the public one), a few paths only run at
+            # large sizes: turns-off with hookskip-on (compare-with), pile-cards-off with -on and -verify, the hover tips at 8k. In the
+            # pool from the start, beside the rest (2026-11-29): pile-cards-off, the longest session of the battery (~45 min), takes the
+            # first slot (longest first), turns-off (~23 min) the next. They used to be made alone after this block (-AloneNames, one
+            # at a time: ~70 min with one game on the PC, every -Fresh battery), because beside other sessions pile-cards-off once hit
+            # a 2,400 s timeout; its timeout is 5,400 s now (its scenario's line, par.ps1 -ScenarioTimeouts), and on 2026-11-28 it ran
+            # 2,675 s beside a full pool, as long as alone. An 8,400-card session takes ~1.6 GB (measured 2026-11-29): -Jobs 3 caps
+            # this series, the memory guard holds every start.
+            @{ Name = 'ab-8k'; Copies = @('pub'); Script = 'par.ps1'; TimeoutSec = 7200; Args = @('-Names', 'turns-off,hookskip-on,pile-cards-off,pile-cards-on,pile-cards-verify,hover-tips-8k', '-GameDir', '{copy}', '-Jobs', '3', '-UseBaselines', '-TimeoutSec', '3000') }
             @{ Name = 'solo-ab'; Par = 'ab-2k-off,ab-2k-on,audit-toggles-2k,audit-conflict-ab,audit-listeners-ab,combats3-2k-off,combats3-2k-on,outside-2k-off,outside-2k-on,shuffle-off,shuffle-on,audit-conflict-saves'; Args = @('-UseBaselines', '-TimeoutSec', '1800') }
             @{ Name = 'solo-snapcheck'; Par = 'snapcheck-5k-a-off,snapcheck-5k-a,snapcheck-5k-b-off,snapcheck-5k-b'; Args = @('-UseBaselines', '-TimeoutSec', '1800') }
             # SaveBackupCheck (v0.113+; on v0.111 the pair and the control end at requiregame, the bench says "not needed"): its off
@@ -41,17 +52,9 @@
             # job), pace-off turns one option off (runs this mod's code): the flag would change nothing, and these time the combat
             # start, so each must run in this battery.
             @{ Name = 'solo-pace'; Par = 'pace-vanilla,pace-off,pace-on,pace-instant,effects-check,release-checks'; Args = @('-TimeoutSec', '1800') }
-            @{ Script = 'vanillacheck.ps1'; Args = @('-GameDir', '{copy}', '-Jobs', '{jobs}') }
+            # -Fresh always: the one step whose vanilla sides are made anew at every release (the others read the baselines).
+            @{ Script = 'vanillacheck.ps1'; Args = @('-GameDir', '{copy}', '-Jobs', '{jobs}', '-Fresh') }
             @{ Name = 'parsweep-all'; Once = $true; Script = 'parsweep-all.ps1'; Args = @('-GameDir', '{copies}', '-Jobs', '{jobs}', '-UseBaselines') }
-            # The 8,400-card ones (RELEASE.md, "Deck size"): once per release, on one version (the public one), a few paths only run at
-            # large sizes: turns-off with hookskip-on (compare-with), pile-cards-off with -on and -verify, the hover tips at 8k. In the
-            # pool from the start, beside the rest (2026-11-29): pile-cards-off, the longest session of the battery (~45 min), takes the
-            # first slot (longest first), turns-off (~23 min) the next. They used to be made alone after this block (-AloneNames, one
-            # at a time: ~70 min with one game on the PC, every -Fresh battery), because beside other sessions pile-cards-off once hit
-            # a 2,400 s timeout; its timeout is 5,400 s now (its scenario's line, par.ps1 -ScenarioTimeouts), and on 2026-11-28 it ran
-            # 2,675 s beside a full pool, as long as alone. An 8,400-card session takes ~1.6 GB (measured 2026-11-29): -Jobs 3 caps
-            # this series, the memory guard holds every start.
-            @{ Name = 'ab-8k'; Copies = @('pub'); Script = 'par.ps1'; TimeoutSec = 7200; Args = @('-Names', 'turns-off,hookskip-on,pile-cards-off,pile-cards-on,pile-cards-verify,hover-tips-8k', '-GameDir', '{copy}', '-Jobs', '3', '-UseBaselines', '-TimeoutSec', '3000') }
             # The pace-independent steps, beside the solo steps (RELEASE.md, "How a battery runs"): each takes its own kept slot of
             # 80-89, mutations' sessions use the pool. Their own block before 2026-11-29 (13 min, mutations the longest).
             @{ Script = 'settings.ps1'; Args = @('-GameDir', '{copy}') }
@@ -60,8 +63,10 @@
             @{ Script = 'started-off.ps1'; Args = @('-GameDir', '{copy}') }
             @{ Script = 'mutations.ps1'; Args = @('-GameDir', '{copy}', '-Jobs', '{jobs}') }
         ) }
-        # Co-op: one pair of mod-off sessions at a time (-OffJobs 1), the mod-on pairs beside it (-Jobs 3), mod-off sides from the baselines.
-        @{ Name = 'coop'; Mode = 'Exclusive'; Steps = @(
+        # Co-op: one pair of mod-off sessions at a time per copy (-OffJobs 1), the mod-on pairs beside it (-Jobs 3), mod-off sides from
+        # the baselines. Both copies at once (Exclusive, copy by copy, before 2026-12-30): each pair has its own slot and port, and its
+        # longest frame (NETWORK MARGIN) says when the load brings it near a disconnect.
+        @{ Name = 'coop'; Mode = 'Both'; Steps = @(
             # Only coopfast has a mod-off twin: coop and coopclone play the full reference deck, whose vanilla combat start outlasts
             # the network timeout (their twins could never pass): their peers are compared only.
             @{ Name = 'coop'; Script = 'parcoop.ps1'; Args = @('-Names', 'coop,coopclone,coopfast', '-GameDir', '{copy}', '-OnOff', '-OnOffNames', 'coopfast', '-UseBaselines', '-OffJobs', '1', '-Jobs', '3') }
@@ -71,6 +76,9 @@
             @{ Name = 'coop-foreign'; Script = 'parcoop.ps1'; Args = @('-Names', 'coop-foreign', '-GameDir', '{copy}', '-Jobs', '3') }
             # audit-coopdeath: peers only (its players' actions interleave, RELEASE.md), added 2026-11-21.
             @{ Name = 'coop-misc'; Script = 'parcoop.ps1'; Args = @('-Names', 'audit-cooptoggle,coopinstant,effects-coop,audit-coopdeath', '-GameDir', '{copy}') }
+        ) }
+        # Alone: coop-modetag uses the game's own port (slot 70), started-off-nomenu sets the copy's menu DLL aside.
+        @{ Name = 'coop-alone'; Mode = 'Exclusive'; Steps = @(
             @{ Script = 'coop-modetag.ps1'; Args = @('-GameDir', '{copy}') }
             @{ Script = 'started-off-nomenu.ps1'; Args = @('-GameDir', '{copy}') }
         ) }

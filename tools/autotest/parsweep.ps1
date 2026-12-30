@@ -17,7 +17,9 @@
 # -PatchedOff (vanillacheck.ps1): no mod-on side, but the mod-off scenario a second time on the "on" side, the old way: every patch
 # installed then 'bdopt off' (never cached). Both must be identical: 'bdopt off' is the unmodified game. Parts and report in
 # results/<version>/vanillacheck/.
-param([Parameter(Mandatory)][ValidateSet("cards", "relics", "potions", "encounters", "powers")][string]$Kind, [string]$GameDir = "", [int]$Jobs = 0, [int]$ChunkItems = 0, [int]$ItemTimeout = 45, [ValidateSet("instant", "fast")][string]$Speed = "instant", [int]$TimeoutSec = 1800, [int]$StallSec = 300, [switch]$UseBaselines, [string]$OnExtra = "", [int[]]$Chunks = @(), [int]$Imports = 0, [switch]$PatchedOff)
+# -VanillaOnly (battery.ps1 -Vanilla): only the mod-off parts whose baseline is missing, kept for the next sweeps with -UseBaselines;
+# nothing compared. Its parts are in parts-<Kind>-vanilla: the last sweep's stay as they are.
+param([Parameter(Mandatory)][ValidateSet("cards", "relics", "potions", "encounters", "powers")][string]$Kind, [string]$GameDir = "", [int]$Jobs = 0, [int]$ChunkItems = 0, [int]$ItemTimeout = 45, [ValidateSet("instant", "fast")][string]$Speed = "instant", [int]$TimeoutSec = 1800, [int]$StallSec = 300, [switch]$UseBaselines, [string]$OnExtra = "", [int[]]$Chunks = @(), [int]$Imports = 0, [switch]$PatchedOff, [switch]$VanillaOnly)
 $copy = $GameDir
 . (Join-Path $PSScriptRoot "parlib.ps1")
 # An error nothing catches ends this script with exit code 1 (common.ps1's Write-RunnerError), never with its work half done.
@@ -26,12 +28,16 @@ $GameDir = Resolve-GameCopy $copy
 $out = Get-VersionDir $GameDir
 if ($Jobs -le 0) { $Jobs = $SlotPool }
 $statusFile = "status-$Kind-$(Get-GameTag $GameDir).txt"
+if ($VanillaOnly) {
+    if ($PatchedOff -or $Imports -or $Chunks.Count -or $OnExtra) { throw "-VanillaOnly makes the whole sweep's mod-off parts: not with -PatchedOff, -Imports, -Chunks or -OnExtra" }
+    $UseBaselines = [switch]$true
+}
 if ($PatchedOff -and $Imports) { throw "-PatchedOff compares mod off both ways: not with -Imports" }
 # Where the parts and the report go: the A/B's own, or vanillacheck's (a real sweep's parts are never overwritten by it).
 $reportDir = if ($PatchedOff) { Join-Path $out "vanillacheck" } else { $out }
 # An encounter is a whole fight: smaller chunks. A session start costs ~10 s: bigger than this wastes cores, smaller wastes starts.
 if ($ChunkItems -le 0) { $ChunkItems = if ($Kind -eq "encounters") { 6 } else { 20 } }
-$work = Join-Path $reportDir $(if ($Imports) { "parts-$Kind-i$Imports" } else { "parts-$Kind" })
+$work = Join-Path $reportDir $(if ($Imports) { "parts-$Kind-i$Imports" } elseif ($VanillaOnly) { "parts-$Kind-vanilla" } else { "parts-$Kind" })
 $started = Get-Date
 $source = @{ off = Get-Content (Join-Path $Scenarios "sweep-$Kind-2k-off.txt"); on = Get-Content (Join-Path $Scenarios "sweep-$Kind-2k-$(if ($PatchedOff) { 'off' } else { 'on' }).txt") }
 # What the parts were made with: -Chunks reruns some chunks of the last whole run, whose other chunks stay in the report, only
@@ -106,7 +112,9 @@ if ($countFile -and (Test-Path $countFile) -and ([IO.File]::ReadAllText($countFi
     Write-Output "$Kind`: $items items (counted before with this game, these mods, this build and these scenarios: $(Split-Path $countFile -Leaf))"
 }
 else {
-    Invoke-Sessions -Jobs @([pscustomobject]@{ Name = "count"; Script = $countScript; Log = $countLog }) -GameDir $GameDir -MaxJobs $Jobs -TimeoutSec 180 -StallSec 120 -Label "$Kind count" -StatusFile $statusFile | Out-Null
+    # ExpectedSec: ahead of every other session of the pool. A few seconds long, it waited for its turn behind all of them (28 min on
+    # 2026-12-29) while the sweep's own parts, up to 5 min each, were not even in the queue.
+    Invoke-Sessions -Jobs @([pscustomobject]@{ Name = "count"; Script = $countScript; Log = $countLog; ExpectedSec = $UnknownLength }) -GameDir $GameDir -MaxJobs $Jobs -TimeoutSec 180 -StallSec 120 -Label "$Kind count" -StatusFile $statusFile | Out-Null
     $match = if (Test-Path $countLog) { Select-String -Path $countLog -Pattern "SWEEP $Kind`: (\d+) items" | Select-Object -First 1 }
     if (-not $match) { throw "No item count in $countLog" }
     $items = [int]$match.Matches[0].Groups[1].Value
@@ -120,7 +128,7 @@ Write-Output "$Kind`: $items items, $chunkCount chunks of $ChunkItems, speed $Sp
 
 $parts = foreach ($chunk in 0..($chunkCount - 1)) {
     if ($Chunks.Count -and $Chunks -notcontains $chunk) { continue }
-    foreach ($side in $(if ($Imports) { @("on") } else { @("off", "on") })) { New-PartJob $side $chunk 0 ($chunk * $ChunkItems) ([Math]::Min($ChunkItems, $items - $chunk * $ChunkItems)) }
+    foreach ($side in $(if ($Imports) { @("on") } elseif ($VanillaOnly) { @("off") } else { @("off", "on") })) { New-PartJob $side $chunk 0 ($chunk * $ChunkItems) ([Math]::Min($ChunkItems, $items - $chunk * $ChunkItems)) }
 }
 # The mod-off parts first: 5 to 20 times longer each, they set the sweep's length; the mod-on ones then fill the free slots
 # instead of a long mod-off part starting last. Invoke-Sessions then puts the parts it knows the length of longest first (those it
@@ -158,6 +166,12 @@ Remove-TestMods $GameDir
 if ($Imports) {
     $sessionProblems | ForEach-Object { Write-Output "session problem: $_" }
     Write-Output ("{0} at {1} imports: {2} sessions in {3:F1} min" -f $Kind, $Imports, $count, ((Get-Date) - $started).TotalMinutes)
+    exit $(if ($sessionProblems.Count) { 1 } else { 0 })
+}
+if ($VanillaOnly) {
+    $sessionProblems | ForEach-Object { Write-Output "session problem: $_" }
+    Write-Output ("{0}: {1} of {2} mod-off parts already in the baselines" -f $Kind, @($outcome | Where-Object { $_.State -eq "cached" }).Count, $count)
+    Write-Output ("{0}: {1} sessions in {2:F1} min" -f $Kind, $count, ((Get-Date) - $started).TotalMinutes)
     exit $(if ($sessionProblems.Count) { 1 } else { 0 })
 }
 $reportOutput = python -I (Join-Path $PSScriptRoot "sweepreport.py") $reportDir $Kind

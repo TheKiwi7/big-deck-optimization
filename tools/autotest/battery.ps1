@@ -1,6 +1,10 @@
 # A declared battery of test steps on the game copies, with checks before it starts and output meant for a Monitor.
 #
-#   battery.ps1 -File <battery.psd1 | battery.json> [-DryRun] [-SkipChecks] [-Only <block name>] [-Build <dir>] [-Log <file>] [-Fresh]
+#   battery.ps1 -File <battery.psd1 | battery.json> [-DryRun] [-SkipChecks] [-Only <block name>] [-Build <dir>] [-Log <file>] [-Fresh | -Vanilla]
+# -Vanilla: only the mod-off sides the battery's -UseBaselines steps would read and that no baseline holds yet (each runner's
+# -VanillaOnly), kept for the real battery: run it as soon as a new game or mod version is in the test folders, while its changes are
+# reviewed. The versions need not be verified yet: a side's key is made of the files themselves. Its own name (<name>-vanilla),
+# log and output folder.
 # Before the first step (-SkipPrecheck leaves it out; -DryRun shows it): PRECHECK <copy> NEW|CHANGED <scenario> (never ran on the
 # copy's version / its file is newer than its last log: it starts first in the pool, so a drifted test fails in minutes) and
 # PRECHECK <copy> EXPECT <scenario>: <pattern> (an expect line its last log never matched: a lead, the code may have changed on
@@ -35,7 +39,7 @@
 # that tree (started through WMI: rendered ones) are closed too only when no other step is running.
 #   BATTERY DONE <name> steps S failed F        the last line
 # Exit code: 0 all steps passed, 1 a step failed, 2 a check failed.
-param([Parameter(Mandatory)][string]$File, [switch]$DryRun, [switch]$SkipChecks, [string]$Only = "", [string]$Build = "", [string]$Log = "", [switch]$Fresh, [switch]$SkipPrecheck)
+param([Parameter(Mandatory)][string]$File, [switch]$DryRun, [switch]$SkipChecks, [string]$Only = "", [string]$Build = "", [string]$Log = "", [switch]$Fresh, [switch]$SkipPrecheck, [switch]$Vanilla)
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "common.ps1")
 $auto = $PSScriptRoot
@@ -54,7 +58,9 @@ $bat = Read-Battery $File
 # -Fresh (or Fresh = $true in the file): the once-per-release-and-version run RELEASE.md asks for, no mod-off side read from the
 # baselines (they are still kept as they are made): every step's '-UseBaselines' is dropped, vanillacheck.ps1 gets '-Fresh'.
 $fresh = [bool]($Fresh -or $bat.Fresh)
+if ($Vanilla -and $fresh) { throw "-Vanilla fills the baselines, -Fresh ignores them: one or the other" }
 $batName = if ($bat.Name) { "$($bat.Name)" } else { [IO.Path]::GetFileNameWithoutExtension($File) }
+if ($Vanilla) { $batName += "-vanilla" }
 $jobsPool = if ($bat.Jobs) { [int]$bat.Jobs } else { 14 }
 $config = if ($bat.Config) { "$($bat.Config)" } else { "Debug" }
 $copies = if ($bat.Copies) { @($bat.Copies | ForEach-Object { [pscustomobject]@{ Name = "$($_.Name)"; Dir = "$($_.Dir)" } }) }
@@ -115,6 +121,7 @@ function Test-Battery {
         $want = "$($verified.$id)"
         # A mod not there at all is Add-TestMods' to refuse (only when a step needs it: SpeedX is an extra mod).
         if (-not $want -or -not $versions.ContainsKey($id)) { continue }
+        if ($Vanilla) { continue } # Made before the new versions are verified, on purpose.
         if (@($versions[$id] | Where-Object { $_ -eq $want }).Count -eq 0) { $problems += "Workshop folder ${wsDir}: $id $(@($versions[$id] | Select-Object -Unique) -join ', '), tools/versions.json verified $want (update the folder, or verify that version)" }
     }
     $problems
@@ -182,8 +189,9 @@ function Expand-Step($step, $copy, $blockCopies) {
     if (-not $script) { throw "A step of the battery has neither Script nor Par: $($step | Out-String)" }
     if ($fresh) {
         $argList = @($argList | Where-Object { $_ -ne "-UseBaselines" })
-        if ([IO.Path]::GetFileName($script) -eq "vanillacheck.ps1") { $argList += "-Fresh" }
+        if ([IO.Path]::GetFileName($script) -eq "vanillacheck.ps1" -and $argList -notcontains "-Fresh") { $argList += "-Fresh" }
     }
+    if ($Vanilla) { $argList = @($argList | Where-Object { $_ -ne "-UseBaselines" }) + @("-VanillaOnly") }
     $argList = @($argList | ForEach-Object { $_.Replace("{copies}", (@($blockCopies | ForEach-Object { $_.Dir }) -join ",")).Replace("{copy}", $copy.Dir).Replace("{jobs}", "$jobsPool").Replace("{version}", $copy.Version) })
     $first = if ($step.Par) { "$($step.Par)" } elseif ($argList -contains "-Names") { $argList[[array]::IndexOf($argList, "-Names") + 1] } elseif ($argList -contains "-Name") { $argList[[array]::IndexOf($argList, "-Name") + 1] } else { "" }
     $label = if ($step.Name) { "$($step.Name)" } else { ([IO.Path]::GetFileNameWithoutExtension($script) + $(if ($first) { ":" + $first } else { "" })) }
@@ -370,6 +378,12 @@ function Get-Instances($step, $bc) {
     $bc
 }
 
+# -Vanilla: the steps that read mod-off sides from the baselines, by the runners that can make them alone.
+function Test-VanillaStep($step) {
+    $script = if ($step.Par) { "par.ps1" } else { [IO.Path]::GetFileName("$($step.Script)") }
+    @($step.Args) -contains "-UseBaselines" -and $script -in "par.ps1", "parsweep.ps1", "parsweep-all.ps1", "parcoop.ps1"
+}
+
 # ---- run ----------------------------------------------------------------------------------------------------------------
 $blocks = @($bat.Blocks | Where-Object { -not $Only -or "$($_.Name)" -eq $Only })
 if (-not $blocks.Count) { Say "BATTERY ABORT no block named '$Only' in $File"; exit 2 }
@@ -384,12 +398,13 @@ foreach ($b in $blocks) {
     $bc = @($copies | Where-Object { $names -contains $_.Name })
     $mode = if ($b.Mode) { "$($b.Mode)" } else { "Exclusive" }
     if ($mode -notin "Parallel", "Exclusive", "Both") { Say "BATTERY ABORT block $($b.Name): unknown Mode $mode"; exit 2 }
-    $plan += [pscustomobject]@{ Name = "$($b.Name)"; Mode = $mode; Copies = $bc; Steps = @($b.Steps) }
+    $steps = @($b.Steps | Where-Object { -not $Vanilla -or (Test-VanillaStep $_) })
+    if ($steps.Count) { $plan += [pscustomobject]@{ Name = "$($b.Name)"; Mode = $mode; Copies = $bc; Steps = $steps } }
 }
 # Every step's closing line is known before anything starts: a step without one could never pass.
 $unknownClosing = @(foreach ($b in $plan) { foreach ($step in $b.Steps) { $s = Expand-Step $step $b.Copies[0] $b.Copies; if (-not (Get-ClosingPattern $s)) { "$($b.Name)/$($s.Label) ($($s.Script))" } } })
 if ($unknownClosing.Count) { Say "BATTERY ABORT no closing line known for $($unknownClosing -join ', '): add the script's to battery.ps1's `$ClosingLines or give the step Closing = '<regex>'"; exit 2 }
-if (-not $SkipPrecheck) { Invoke-Precheck $plan }
+if (-not $SkipPrecheck -and -not $Vanilla) { Invoke-Precheck $plan }
 if ($DryRun) {
     foreach ($b in $plan) {
         Say "BLOCK $($b.Name) $($b.Mode) on $(($b.Copies | ForEach-Object { $_.Name }) -join ',')"
