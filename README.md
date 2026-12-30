@@ -1,6 +1,6 @@
 # Big Deck Optimization
 
-<img src="docs/workshop_preview.jpg" alt="Big Deck Optimization: the Ironclad pushing a huge pile of cards up a slope" width="320" align="right">
+<img src="docs/workshop_preview.jpg" alt="Big Deck Optimization: over 9000!" width="320" align="right">
 
 Removes the lag of huge decks in Slay the Spire 2: thousands of cards, hundreds of relics, in singleplayer and in co-op.
 
@@ -83,4 +83,4 @@ I work on this mod when I have time. If it saved your runs from the lag, support
 
 ## License
 
-[MIT](LICENSE), for the code and documentation. The images (`src/BigDeckOptimization/mod_image.jpg`, `docs/workshop_preview.jpg`) contain card art from Slay the Spire 2 © Mega Crit, which the MIT license doesn't cover.
+[MIT](LICENSE), for the code and documentation. The images (`src/BigDeckOptimization/mod_image.jpg`, `docs/workshop_preview.jpg`) show Vegeta from Dragon Ball Z, © Bird Studio/Shueisha, Toei Animation, which the MIT license doesn't cover.
