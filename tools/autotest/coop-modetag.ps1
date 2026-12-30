@@ -7,6 +7,9 @@
 #   2. coopbothoff: both off: they join, and the join list each game compares says "(mod off)" (coopmodetag lines).
 #   powershell -ExecutionPolicy Bypass -File tools/autotest/coop-modetag.ps1
 # Exit code 1 when the mixed pair was not refused, the off pair did not join, or coop.ps1 found a problem in a log.
+param([string]$GameDir = "")
+# -GameDir, else STS2_GAME_DIR, which coop.ps1 reads: without this, a -GameDir given here was ignored and the Steam install used.
+if ($GameDir) { $env:STS2_GAME_DIR = $GameDir }
 . (Join-Path $PSScriptRoot "common.ps1")
 # An error nothing catches ends this script with exit code 1 (common.ps1's Write-RunnerError), never with its work half done.
 trap { Write-RunnerError $_; exit 1 }
@@ -56,7 +59,7 @@ foreach ($role in "host", "client") {
     $log = Join-Path $Results "coopbothoff-$role.log"
     $tags = @(if (Test-Path $log) { Select-String -Path $log -Pattern "COOPMODETAG BigDeckOptimization-v[0-9.]+ \(mod off\) " })
     $run = (Test-Path $log) -and (Select-String -Path $log -Pattern "> waitfor run" -Quiet) -and -not (Select-String -Path $log -Pattern "FAILED line" -Quiet)
-    if (-not $tags.Count -or -not $run) { $joined = $false; Write-Output "PROBLEM coop-modetag: $role of the off pair: $(if (-not $tags.Count) { 'no '(mod off)' join list' } else { 'no run (a failed line)' })" }
+    if (-not $tags.Count -or -not $run) { $joined = $false; Write-Output "PROBLEM coop-modetag: $role of the off pair: $(if (-not $tags.Count) { 'no (mod off) join list' } else { 'no run (a failed line)' })" }
 }
 if ($joined) { Write-Output "ok      coop-modetag: two players with the mod off joined, their join lists saying '(mod off)'" } else { $bad++ }
 # The closing line battery.ps1 requires: both pairs judged.

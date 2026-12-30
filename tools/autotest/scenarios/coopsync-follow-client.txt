@@ -13,6 +13,8 @@ cmd bdperf checks off
 coopsync fast
 wait 14
 cmd bigdeck import ref all cards {hash:ref}
+wait 5
+cmd bigdeck trim 600
 enemyhp 999999
 barrier imported
 waitfor combat 900

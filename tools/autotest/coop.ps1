@@ -25,6 +25,7 @@ $CoopSlot = 70
 
 # Never on the Steam install: a normal launch reads its test mods folder before the Workshop, so a copy left there (a test stopped
 # from outside) would shadow the Workshop mods, and their updates, in your own games. Set STS2_GAME_DIR to a game copy.
+if ($GameDir -match 'steamapps' -or -not (Test-Path (Join-Path $GameDir "steam_appid.txt"))) { throw "co-op tests run on a game copy (STS2_GAME_DIR, with a steam_appid.txt), not on ${GameDir}: the Workshop's Release build has no test runner and would open two full-screen games" }
 if ($WithMods -and ($GameDir -match 'steamapps' -or -not (Test-Path (Join-Path $GameDir "steam_appid.txt")))) { throw "-WithMods copies mods into $GameDir (Get-TestModsDir): use a game copy (STS2_GAME_DIR, with a steam_appid.txt), not the Steam install" }
 # An older coop.ps1 used your own user data and set your BigDeckOptimization.cfg aside: put back what one stopped from outside left.
 $config = Join-Path $UserData "mod_configs\BigDeckOptimization.cfg"

@@ -11,6 +11,8 @@ cmd bdperf checks off
 coopsync fast
 wait 8
 cmd bigdeck import ref all all {hash:ref}
+wait 5
+cmd bigdeck trim 600
 enemyhp 999999
 barrier imported
 cmd fight CULTISTS_NORMAL
