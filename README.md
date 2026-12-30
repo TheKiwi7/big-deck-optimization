@@ -1,6 +1,6 @@
 # Big Deck Optimization
 
-<img src="docs/workshop_preview.jpg" alt="Big Deck Optimization: smooth at 10,000 cards" width="320" align="right">
+<img src="docs/workshop_preview.jpg" alt="Big Deck Optimization: the Ironclad pushing a huge pile of cards up a slope" width="320" align="right">
 
 Removes the lag of huge decks in Slay the Spire 2: thousands of cards, hundreds of relics, in singleplayer and in co-op.
 
