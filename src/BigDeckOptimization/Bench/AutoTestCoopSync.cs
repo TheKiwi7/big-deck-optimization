@@ -3,8 +3,10 @@ using System.Threading.Tasks;
 using BigDeckOptimization.Patches;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Entities.Multiplayer;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Multiplayer.Game.Lobby;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -16,6 +18,8 @@ namespace BigDeckOptimization.Bench;
 /// player can do), fails otherwise; logs a COOPSYNC line with the whole state either way.
 /// <c>coopsync unable|able [CHARACTER]</c>: this player can't (can) reuse the listener walks from now on, as after a fault; with a
 /// character, only the player playing it (coop4.ps1 gives its clients one script).
+/// <c>joinpopup off-you|on-you|version &lt;shot&gt;</c>: the game's own error popup for a join refused over this mod's entry, in
+/// the current language, captured (rendered sessions only), its text logged.
 /// <c>cooploadready</c>: in the lobby of a loaded co-op run, ready once <c>players</c> are there (default 2).
 /// </summary>
 public static partial class AutoTest
@@ -51,6 +55,20 @@ public static partial class AutoTest
             default:
                 throw new ArgumentException("coopsync fast|exact [timeout s] | coopsync unable|able [CHARACTER]");
         }
+    }
+
+    [ScriptCommand("joinpopup")]
+    private static async Task JoinPopup(SceneTree tree, string arg)
+    {
+        string[] parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        NetErrorInfo info = JoinMismatchBench.Refused(parts[0]);
+        NErrorPopup popup = NErrorPopup.Create(info) ?? throw new InvalidOperationException("the game made no popup");
+        NModalContainer.Instance!.Add(popup);
+        await Frames(tree, 40);
+        Say($"  JOINPOPUP {parts[1]}: {info.GetErrorString().Replace("\n", " / ")}");
+        await Screenshot(tree, parts[1]);
+        NModalContainer.Instance.Clear();
+        await Frames(tree, 10);
     }
 
     private static INetGameService? CoopNet() =>

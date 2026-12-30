@@ -498,7 +498,7 @@ $BaselineBenchParts = [ordered]@{
     'CombatCardsBench.cs'   = '^\s*(cmd|autoslayfirst)\s+bdperf\s+combatcards\b'
     'FirstTurnBench.cs'     = '^\s*(cmd|autoslayfirst)\s+bdperf\s+firstturn\b'
     'AutoTestSaves.cs'      = '^\s*savefiles\b'
-    'AutoTestCoopSync.cs'   = '^\s*(coopsync|cooploadready)\b'
+    'AutoTestCoopSync.cs'   = '^\s*(coopsync|cooploadready|joinpopup)\b'
     'AutoTestStartup.cs'    = '^\s*(startsets|launchearly)\b'
     # Only the launch argument --bdstartprof turns it on, never a script line: no scripted session depends on it.
     'StartupProfile.cs'     = '(?!)'
@@ -515,8 +515,8 @@ $BaselineBenchParts = [ordered]@{
     'ForeignShapesParts.cs'          = '^\s*(foreignpatch|launchforeign|faultprobe)\b|^\s*(cmd|autoslayfirst)\s+bdperf\s+foreign\b'
     'ForeignShapesUnchanged.cs'      = '^\s*(foreignpatch|launchforeign|faultprobe)\b|^\s*(cmd|autoslayfirst)\s+bdperf\s+foreign\b'
     'IlJudgeShapes.cs'               = '^\s*(foreignpatch|launchforeign|faultprobe)\b|^\s*(cmd|autoslayfirst)\s+bdperf\s+foreign\b'
-    # Only 'bdperf joinmsg' (PerfConsoleCmd.cs) runs it.
-    'JoinMismatchBench.cs'           = '^\s*(cmd|autoslayfirst)\s+bdperf\s+joinmsg\b'
+    # Only 'bdperf joinmsg' (PerfConsoleCmd.cs) and 'joinpopup' (AutoTestCoopSync.cs) run it.
+    'JoinMismatchBench.cs'           = '^\s*(cmd|autoslayfirst)\s+bdperf\s+joinmsg\b|^\s*joinpopup\b'
 }
 # 'leakcheck' (AutoTestLeak.cs) reads the static fields of every type of this assembly (their initializers run then): a script
 # with it counts every Bench file, whatever its pattern.

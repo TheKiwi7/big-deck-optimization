@@ -111,6 +111,7 @@ CALLER_KEYED = [
         'files': ['JoinMismatchBench.cs'],
         'callers': {
             ('PerfConsoleCmd.cs', 'case joinmsg'): ['cmd bdperf joinmsg', 'autoslayfirst bdperf joinmsg backoff'],
+            ('AutoTestCoopSync.cs', 'JoinPopup'): ['joinpopup off-you shot'],
         },
     },
 ]

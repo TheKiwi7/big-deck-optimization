@@ -59,6 +59,13 @@ internal static class JoinMismatchBench
         ("not a mod mismatch", new[] { Ours("v1.1.0", Off) }, new[] { Ours("v1.1.0") }, false, null, "VersionMismatch"),
     };
 
+    /// <summary>The joining player's error of the first case of that kind (script <c>joinpopup</c>).</summary>
+    internal static NetErrorInfo Refused(string kind)
+    {
+        var found = Cases.First(c => c.Kind == kind && !c.Host);
+        return Make(found.Reason, found.Own.ToList(), found.Theirs.ToList(), false);
+    }
+
     internal static string Run(string? mode)
     {
         bool backoff = mode == "backoff";

@@ -1,0 +1,65 @@
+# The texts players read about co-op, on screen in every language (rendered, session only): the Co-op state check option's hover
+# text, and the game's popup for a join refused because the mod is off on this side. Captures shot-coophover-<code>, shot-joinpopup-<code>.
+timeout 900
+wait 3
+language eng
+baselibmenu shot-coophover-eng CoopChecksum
+menuback
+joinpopup off-you shot-joinpopup-eng
+language fra
+baselibmenu shot-coophover-fra CoopChecksum
+menuback
+joinpopup off-you shot-joinpopup-fra
+language deu
+baselibmenu shot-coophover-deu CoopChecksum
+menuback
+joinpopup off-you shot-joinpopup-deu
+language spa
+baselibmenu shot-coophover-spa CoopChecksum
+menuback
+joinpopup off-you shot-joinpopup-spa
+language esp
+baselibmenu shot-coophover-esp CoopChecksum
+menuback
+joinpopup off-you shot-joinpopup-esp
+language ita
+baselibmenu shot-coophover-ita CoopChecksum
+menuback
+joinpopup off-you shot-joinpopup-ita
+language ptb
+baselibmenu shot-coophover-ptb CoopChecksum
+menuback
+joinpopup off-you shot-joinpopup-ptb
+language pol
+baselibmenu shot-coophover-pol CoopChecksum
+menuback
+joinpopup off-you shot-joinpopup-pol
+language rus
+baselibmenu shot-coophover-rus CoopChecksum
+menuback
+joinpopup off-you shot-joinpopup-rus
+language tur
+baselibmenu shot-coophover-tur CoopChecksum
+menuback
+joinpopup off-you shot-joinpopup-tur
+language jpn
+baselibmenu shot-coophover-jpn CoopChecksum
+menuback
+joinpopup off-you shot-joinpopup-jpn
+language kor
+baselibmenu shot-coophover-kor CoopChecksum
+menuback
+joinpopup off-you shot-joinpopup-kor
+language zhs
+baselibmenu shot-coophover-zhs CoopChecksum
+menuback
+joinpopup off-you shot-joinpopup-zhs
+language tha
+baselibmenu shot-coophover-tha CoopChecksum
+menuback
+joinpopup off-you shot-joinpopup-tha
+language fra
+joinpopup on-you shot-joinpopup-fra-on
+joinpopup version shot-joinpopup-fra-version
+language eng
+quit
