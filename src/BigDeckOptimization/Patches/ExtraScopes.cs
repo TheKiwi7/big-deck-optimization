@@ -35,7 +35,7 @@ public static class ExtraScopes
     private const string BetterSpireName = Name + ".BetterSpire2";
 
     /// <summary>
-    /// BetterSpire2 1.83.15's <c>DamageTracker.Recalculate</c> and the methods it calls that read the game (the others only
+    /// BetterSpire2 1.83.15's (and 1.83.16's) <c>DamageTracker.Recalculate</c> and the methods it calls that read the game (the others only
     /// show or hide its labels): the scope relies on them reading the combat without changing it, synchronously, on the
     /// main thread (what a refresh scope's cached listener lists need). A changed one leaves the scope off.
     /// </summary>

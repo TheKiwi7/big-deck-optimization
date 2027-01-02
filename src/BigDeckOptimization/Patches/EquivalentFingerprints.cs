@@ -87,5 +87,10 @@ public static partial class PatchSafety
         // PileIndex's (OwnsPile reads through the patched getter): the sampled check then faults the part (the game's
         // getter). CardSortKeys' combat cards (the combat piles' fields) still decide when a card has a combat.
         ["6A1FE5E50F9ECAC2"] = new[] { "869AEAAAF4E029BA" },
+
+        // BetterSpire2 1.83.16 DamageTracker.Recalculate: one more early exit, its labels hidden while
+        // CombatManager.IsInProgress (a plain read) is false. Every method it calls is as in 1.83.15: ExtraScopes' pass
+        // still only reads the combat.
+        ["41789B61CBCCA048"] = new[] { "B35165AEE4E29BF7" },
     };
 }
