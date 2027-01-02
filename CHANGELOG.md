@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.6
+
+- Works with BetterSpire2 1.83.16 (released 2026-12-30). With it, the speed-up of BetterSpire2's incoming damage preview, which is recalculated several times a second during fights, turned itself off (the preview was simply slower with huge decks, never wrong). It is back on. If you don't use BetterSpire2, nothing changes.
+- Every player needs v1.3.6 to play together, as with every update.
+
 ## v1.3.5
 
 - Co-op: the mod no longer adds "+exactsnap" to its version number, and players no longer need its "Co-op state check" option set the same way to join each other. With another mod that changes the same part of the game (RitsuLib 0.6.28 for example), some players saw their own version listed as different and couldn't tell why. Now the host's setting is used for everyone during the game, automatically; your own settings aren't changed.
