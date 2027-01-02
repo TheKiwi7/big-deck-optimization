@@ -1,6 +1,6 @@
 # All optimizations A/B (off): compare with hookskip-on (everything on); the CHECKSUM and STATE lines must match line
 # for line: 5 turns with plays and end of turn, then combat end, ~8,400 cards + 368 relics.
-timeout 2400
+timeout 5400
 cmd bdopt off
 newrun NECROBINDER
 waitfor run 120

@@ -5,7 +5,7 @@
 # -Jobs: this series' own cap (default: the whole solo slot pool, parlib.ps1's $SlotPool, 14 on 16 logical processors); series
 # side by side (the other copy's par, the sweeps) share the pool, the longest waiting session of any of them taking a free slot.
 # Sessions start longest first (results/<version>/durations.tsv, else the last log of that scenario). -TimeoutSec: per session, or
-# the scenario's own 'timeout' line plus 120 s when longer (turns-off: 2,400 s, pile-cards-off: 5,400 s).
+# the scenario's own 'timeout' line plus 120 s when longer (turns-off, pile-cards-off: 5,400 s).
 # A mod-off scenario (its first console command 'cmd bdopt off', parlib.ps1's Test-BaselineJob) is launched with --bdvanilla:
 # the mod off from the game's start, no patch of it installed. -UseBaselines: such a log already made with this game, these
 # Workshop mods, this test tooling and this scenario isn't run again. -PatchedOff: mod-off scenarios the old way instead, every
